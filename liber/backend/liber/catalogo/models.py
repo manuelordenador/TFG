@@ -1,8 +1,10 @@
 from django.db import models
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 Usuario = get_user_model()  # Socio, Bibliotecario o Admin
+
 
 class Autor(models.Model):
     """Autor de una(s) obra(s)"""
@@ -65,57 +67,77 @@ class Editorial(models.Model):
     def __str__(self):
         return f"{self.nombre}"
     
-class Materia(models.Model):
-    nombre = models.CharField(max_length=50, unique=True)
-    
+class Categoria(models.Model):
+    """Clasificación jerárquica: cada categoría puede colgar de otra (idSuper)."""
+    nombre = models.CharField(max_length=50)
+    idSuper = models.ForeignKey(
+        'self',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='hijos',
+        db_column='idSuper',
+    )
+
     class Meta:
+        abstract = True
         ordering = ['nombre']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['nombre'],
+                condition=models.Q(idSuper__isnull=True),
+                name='unique_root_%(class)s_name',
+            ),
+            models.UniqueConstraint(
+                fields=['idSuper', 'nombre'],
+                condition=models.Q(idSuper__isnull=False),
+                name='unique_child_%(class)s_name',
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        padre = self.idSuper
+        while padre is not None:
+            if padre.pk == self.pk:
+                raise ValidationError({
+                    'idSuper': 'La categoría no puede ser padre de sí misma ni de uno de sus ancestros.'
+                })
+            padre = padre.idSuper
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    @property
+    def ruta(self):
+        """Ruta completa desde la raíz, p. ej. 'Novela > Histórica > Terror'."""
+        nombres = []
+        nodo = self
+        while nodo is not None:
+            nombres.append(nodo.nombre)
+            nodo = nodo.idSuper
+        return ' > '.join(reversed(nombres))
+
+    def __str__(self):
+        return self.ruta
+
+
+class Materia(Categoria):
+    class Meta(Categoria.Meta):
         verbose_name_plural = 'Materias'
-    
-    def __str__(self):
-        return self.nombre
 
 
-class Submateria(models.Model):
-    nombre = models.CharField(max_length=50)
-    materia = models.ForeignKey(Materia, on_delete=models.CASCADE, related_name='submaterias')
-    
-    class Meta:
-        unique_together = ('nombre', 'materia')
-        ordering = ['materia', 'nombre']
-    
-    def __str__(self):
-        return f"{self.nombre} ({self.materia.nombre})"
-
-
-class Genero(models.Model):
-    nombre = models.CharField(max_length=50, unique=True)
-    
-    class Meta:
-        ordering = ['nombre']
+class Genero(Categoria):
+    class Meta(Categoria.Meta):
         verbose_name_plural = 'Géneros'
-    
-    def __str__(self):
-        return self.nombre
 
-
-class Subgenero(models.Model):
-    nombre = models.CharField(max_length=50)
-    genero = models.ForeignKey(Genero, on_delete=models.CASCADE, related_name='subgeneros')
-    
-    class Meta:
-        unique_together = ('nombre', 'genero')
-        ordering = ['genero', 'nombre']
-    
-    def __str__(self):
-        return f"{self.nombre} ({self.genero.nombre})"
 
 class Libro(Obra):
         
     isbn = models.CharField(max_length=13, unique=True)
     editorial = models.ForeignKey(Editorial, on_delete=models.CASCADE, related_name='Libros')
     materia = models.ForeignKey(Materia, on_delete=models.SET_NULL, null=True, blank=True, related_name='libros')
-    submateria = models.ForeignKey(Submateria, on_delete=models.SET_NULL, null=True, blank=True, related_name='libros')
     coleccion = models.CharField(max_length=255, null=True, blank=True)
     
     def save(self, *args, **kwargs):
@@ -131,7 +153,13 @@ class Revista(Obra):
     volumen = models.IntegerField(null=True, blank=True)
     temporada = models.CharField(max_length=50,null=True, blank=True)
     periodicidad = models.CharField(max_length=50, null=True, blank=True)
-    materia = models.CharField(max_length=100)
+    materia = models.ForeignKey(
+        Materia,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='revistas',
+    )
     
     def save(self, *args, **kwargs):
         self.tipo = 'REVISTA'
@@ -175,7 +203,6 @@ class Grabacion(Obra):
     duracion = models.DurationField()
     productora = models.ForeignKey(Productora,on_delete=models.SET_NULL,null=True,blank=True,related_name='grabaciones')
     genero = models.ForeignKey(Genero, on_delete=models.SET_NULL, null=True, blank=True, related_name='grabaciones')
-    subgenero = models.ForeignKey(Subgenero, on_delete=models.SET_NULL, null=True, blank=True, related_name='grabaciones')
     
     def save(self, *args, **kwargs):
         self.tipo = 'GRABACION'

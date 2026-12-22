@@ -26,29 +26,43 @@ class Command(BaseCommand):
         if not productoras:
             self.stdout.write(self.style.ERROR('❌ No hay productoras. Ejecuta primero: python manage.py populate_productoras'))
             return
-        
-        generos_nombres = [
-            'Rock', 'Pop', 'Jazz', 'Clásica', 'Electrónica',
-            'Flamenco', 'Hip-Hop', 'Blues', 'Reggae', 'Folk',
-        ]
-        for nombre in generos_nombres:
-            Genero.objects.get_or_create(nombre=nombre)
 
-        rock = Genero.objects.get(nombre='Rock')
-        subgeneros_nombres = [
-            'Rock alternativo', 'Rock duro', 'Pop rock',
-            'Jazz smooth', 'Jazz bebop', 'Clásica barroca',
-            'Clásica romántica', 'Electro house', 'Electro techno',
-            'Flamenco rumba',
+        rutas_generos = [
+            ('Rock',),
+            ('Rock', 'Rock alternativo'),
+            ('Rock', 'Rock duro'),
+            ('Rock', 'Pop rock'),
+            ('Pop',),
+            ('Jazz',),
+            ('Jazz', 'Smooth jazz'),
+            ('Jazz', 'Bebop'),
+            ('Clásica',),
+            ('Clásica', 'Barroca'),
+            ('Clásica', 'Romántica'),
+            ('Electrónica',),
+            ('Electrónica', 'House'),
+            ('Electrónica', 'Techno'),
+            ('Flamenco',),
+            ('Flamenco', 'Rumba'),
+            ('Hip-Hop',),
+            ('Blues',),
+            ('Reggae',),
+            ('Folk',),
         ]
-        for nombre in subgeneros_nombres:
-            Subgenero.objects.get_or_create(nombre=nombre, genero=rock)
+        for ruta in rutas_generos:
+            padre = None
+            for nombre in ruta:
+                padre, _ = Genero.objects.get_or_create(
+                    nombre=nombre,
+                    idSuper=padre,
+                )
 
-        # Obtener las instancias de la BD
-        generos = list(Genero.objects.all())
-        subgeneros = list(Subgenero.objects.all())
+        generos_terminales = list(
+            Genero.objects.filter(hijos__isnull=True)
+        )
+
         soportes = ['CD', 'DVD', 'BLURAY', 'VINILO', 'CASETE']
-        
+
         for i in range(n):
             duracion_minutos = random.randint(30, 120)
             productora_seleccionada = random.choice(productoras)
@@ -62,8 +76,7 @@ class Command(BaseCommand):
                 soporte=random.choice(soportes),
                 duracion=timedelta(minutes=duracion_minutos),
                 productora=productora_seleccionada,
-                genero=random.choice(generos) if generos else None,
-                subgenero=random.choice(subgeneros) if subgeneros else None,
+                genero=random.choice(generos_terminales) if generos_terminales else None,
             )
             grabacion.save()
             

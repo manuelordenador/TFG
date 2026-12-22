@@ -473,3 +473,9 @@ auto/*
 *.key
 *.crt
 certbot_certs/
+
+# ai-generated files
+CLAUDE.md
+.claude/
+
+referenciapdf/

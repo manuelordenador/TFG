@@ -101,11 +101,7 @@
 
                   {% if datos_especificos.materia %}
                     <dt class="col-sm-4">Materia</dt>
-                    <dd class="col-sm-8">{{ datos_especificos.get_materia_display }}</dd>
-                  {% endif %}
-                  {% if datos_especificos.submateria %}
-                    <dt class="col-sm-4">Submateria</dt>
-                    <dd class="col-sm-8">{{ datos_especificos.get_submateria_display }}</dd>
+                    <dd class="col-sm-8">{{ datos_especificos.materia.ruta }}</dd>
                   {% endif %}
 
                   {% if datos_especificos.coleccion %}
@@ -138,7 +134,7 @@
 
                   {% if datos_especificos.materia %}
                     <dt class="col-sm-4">Materia</dt>
-                    <dd class="col-sm-8">{{ datos_especificos.get_materia_display }}</dd>
+                    <dd class="col-sm-8">{{ datos_especificos.materia.ruta }}</dd>
                   {% endif %}
                 {% elif obra.tipo == 'PERIODICO' %}
                   <dt class="col-sm-4">ISSN</dt>
@@ -180,12 +176,7 @@
 
                   {% if datos_especificos.genero %}
                     <dt class="col-sm-4">Género</dt>
-                    <dd class="col-sm-8">{{ datos_especificos.get_genero_display }}</dd>
-                  {% endif %}
-
-                  {% if datos_especificos.subgenero %}
-                    <dt class="col-sm-4">Subgénero</dt>
-                    <dd class="col-sm-8">{{ datos_especificos.get_subgenero_display }}</dd>
+                    <dd class="col-sm-8">{{ datos_especificos.genero.ruta }}</dd>
                   {% endif %}
                 {% endif %}
               </dl>

@@ -80,6 +80,20 @@
                                 <i class="fas fa-calendar"></i> {{ obra.fechaPublicacion|date:"Y" }}
                             </p>
                         {% endif %}
+
+                        {% if obra.tipo == 'LIBRO' and obra.libro.materia %}
+                            <p class="card-text small text-muted mt-2 mb-0">
+                                <i class="fas fa-sitemap"></i> {{ obra.libro.materia.ruta }}
+                            </p>
+                        {% elif obra.tipo == 'REVISTA' and obra.revista.materia %}
+                            <p class="card-text small text-muted mt-2 mb-0">
+                                <i class="fas fa-sitemap"></i> {{ obra.revista.materia.ruta }}
+                            </p>
+                        {% elif obra.tipo == 'GRABACION' and obra.grabacion.genero %}
+                            <p class="card-text small text-muted mt-2 mb-0">
+                                <i class="fas fa-sitemap"></i> {{ obra.grabacion.genero.ruta }}
+                            </p>
+                        {% endif %}
                     </div>
                 </div>
             </div>

@@ -16,5 +16,187 @@
   {}
 \endgroup
 
+
+\refsection{0}
+  \datalist[entry]{nyt/global//global/global/global}
+    \entry{agilealliance_iterative}{online}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=848fab37c071b402458fb871d0b9c12e}{%
+           family={{Agile Alliance}},
+           familyi={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{848fab37c071b402458fb871d0b9c12e}
+      \strng{fullhash}{848fab37c071b402458fb871d0b9c12e}
+      \strng{fullhashraw}{848fab37c071b402458fb871d0b9c12e}
+      \strng{bibnamehash}{848fab37c071b402458fb871d0b9c12e}
+      \strng{authorbibnamehash}{848fab37c071b402458fb871d0b9c12e}
+      \strng{authornamehash}{848fab37c071b402458fb871d0b9c12e}
+      \strng{authorfullhash}{848fab37c071b402458fb871d0b9c12e}
+      \strng{authorfullhashraw}{848fab37c071b402458fb871d0b9c12e}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{note}{Agile Glossary}
+      \field{title}{Iterative Development}
+      \field{urlday}{14}
+      \field{urlmonth}{10}
+      \field{urlyear}{2026}
+      \field{year}{2015}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://agilealliance.org/glossary/iterative-development/
+      \endverb
+      \verb{url}
+      \verb https://agilealliance.org/glossary/iterative-development/
+      \endverb
+    \endentry
+    \entry{boehm2000}{book}{}{}
+      \name{author}{9}{}{%
+        {{un=0,uniquepart=base,hash=30901c504c4e9f9f386b59986264609c}{%
+           family={Boehm},
+           familyi={B\bibinitperiod},
+           given={Barry\bibnamedelima W.},
+           giveni={B\bibinitperiod\bibinitdelim W\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=56ab921c97078eb8bbccfebbcfeb0588}{%
+           family={Abts},
+           familyi={A\bibinitperiod},
+           given={Chris},
+           giveni={C\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=52652147f84a14343bdc3ee2654253c6}{%
+           family={Brown},
+           familyi={B\bibinitperiod},
+           given={A.\bibnamedelimi Winsor},
+           giveni={A\bibinitperiod\bibinitdelim W\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=92803f326fd325f61a08f11a31f2fd9e}{%
+           family={Chulani},
+           familyi={C\bibinitperiod},
+           given={Sunita},
+           giveni={S\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=1b2bb24cfeb37317a88b915ded57e497}{%
+           family={Clark},
+           familyi={C\bibinitperiod},
+           given={Bradford\bibnamedelima K.},
+           giveni={B\bibinitperiod\bibinitdelim K\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=629184a881a411ace0548b514149741a}{%
+           family={Horowitz},
+           familyi={H\bibinitperiod},
+           given={Ellis},
+           giveni={E\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=8e481cab9cb759e0208cdb8b1fffd885}{%
+           family={Madachy},
+           familyi={M\bibinitperiod},
+           given={Ray},
+           giveni={R\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=56316353c98b1dc174406e797094f6b4}{%
+           family={Reifer},
+           familyi={R\bibinitperiod},
+           given={Donald\bibnamedelima J.},
+           giveni={D\bibinitperiod\bibinitdelim J\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=0342267f49a5197a17bd269f1a4db4d7}{%
+           family={Steece},
+           familyi={S\bibinitperiod},
+           given={Bert},
+           giveni={B\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{publisher}{1}{%
+        {Prentice Hall}%
+      }
+      \strng{namehash}{6c7f12c20dd0c3f7ed1478fe19dce817}
+      \strng{fullhash}{ff19141c077837b86085c6629176e837}
+      \strng{fullhashraw}{ff19141c077837b86085c6629176e837}
+      \strng{bibnamehash}{6c7f12c20dd0c3f7ed1478fe19dce817}
+      \strng{authorbibnamehash}{6c7f12c20dd0c3f7ed1478fe19dce817}
+      \strng{authornamehash}{6c7f12c20dd0c3f7ed1478fe19dce817}
+      \strng{authorfullhash}{ff19141c077837b86085c6629176e837}
+      \strng{authorfullhashraw}{ff19141c077837b86085c6629176e837}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Software Cost Estimation with {COCOMO II}}
+      \field{year}{2000}
+    \endentry
+    \entry{indeed_junior2026}{online}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=732f22f00a78ea9a4bc22a9ee9eca883}{%
+           family={{Indeed}},
+           familyi={I\bibinitperiod}}}%
+      }
+      \strng{namehash}{732f22f00a78ea9a4bc22a9ee9eca883}
+      \strng{fullhash}{732f22f00a78ea9a4bc22a9ee9eca883}
+      \strng{fullhashraw}{732f22f00a78ea9a4bc22a9ee9eca883}
+      \strng{bibnamehash}{732f22f00a78ea9a4bc22a9ee9eca883}
+      \strng{authorbibnamehash}{732f22f00a78ea9a4bc22a9ee9eca883}
+      \strng{authornamehash}{732f22f00a78ea9a4bc22a9ee9eca883}
+      \strng{authorfullhash}{732f22f00a78ea9a4bc22a9ee9eca883}
+      \strng{authorfullhashraw}{732f22f00a78ea9a4bc22a9ee9eca883}
+      \field{sortinit}{I}
+      \field{sortinithash}{8d291c51ee89b6cd86bf5379f0b151d8}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{day}{9}
+      \field{month}{11}
+      \field{title}{Salario de Programador/a junior en España}
+      \field{urlday}{12}
+      \field{urlmonth}{12}
+      \field{urlyear}{2026}
+      \field{year}{2026}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://es.indeed.com/career/programador-junior/salaries
+      \endverb
+      \verb{url}
+      \verb https://es.indeed.com/career/programador-junior/salaries
+      \endverb
+    \endentry
+    \entry{karner1993}{report}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=d789bbc44f78f67083eb655c8a092e20}{%
+           family={Karner},
+           familyi={K\bibinitperiod},
+           given={Gustav},
+           giveni={G\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{institution}{1}{%
+        {Objective Systems SF AB}%
+      }
+      \strng{namehash}{d789bbc44f78f67083eb655c8a092e20}
+      \strng{fullhash}{d789bbc44f78f67083eb655c8a092e20}
+      \strng{fullhashraw}{d789bbc44f78f67083eb655c8a092e20}
+      \strng{bibnamehash}{d789bbc44f78f67083eb655c8a092e20}
+      \strng{authorbibnamehash}{d789bbc44f78f67083eb655c8a092e20}
+      \strng{authornamehash}{d789bbc44f78f67083eb655c8a092e20}
+      \strng{authorfullhash}{d789bbc44f78f67083eb655c8a092e20}
+      \strng{authorfullhashraw}{d789bbc44f78f67083eb655c8a092e20}
+      \field{sortinit}{K}
+      \field{sortinithash}{c02bf6bff1c488450c352b40f5d853ab}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Resource Estimation for Objectory Projects}
+      \field{type}{techreport}
+      \field{year}{1993}
+    \endentry
+  \enddatalist
+\endrefsection
 \endinput
 

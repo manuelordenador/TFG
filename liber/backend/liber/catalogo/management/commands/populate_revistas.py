@@ -2,7 +2,7 @@
 from django.core.management.base import BaseCommand
 from faker import Faker
 import random
-from catalogo.models import Revista, Autor
+from catalogo.models import Revista, Autor, Materia
 
 class Command(BaseCommand):
     help = 'Puebla la tabla de revistas con datos de prueba'
@@ -17,7 +17,10 @@ class Command(BaseCommand):
         self.stdout.write(f'Creando {n} revistas...')
         
         autores = list(Autor.objects.all())
-        materias = ['Ciencia', 'Historia', 'Arte', 'Tecnología', 'Literatura']
+        materias = [
+            Materia.objects.get_or_create(nombre=nombre, idSuper=None)[0]
+            for nombre in ['Ciencia', 'Historia', 'Arte', 'Tecnología', 'Literatura']
+        ]
         periodicidades = ['Mensual', 'Trimestral', 'Semanal', 'Anual']
         
         for i in range(n):

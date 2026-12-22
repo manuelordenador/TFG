@@ -32,26 +32,39 @@ class Command(BaseCommand):
             self.stdout.write(self.style.ERROR('❌ No hay editoriales. Ejecuta primero: python manage.py populate_editoriales'))
             return
         
-        # Crear materias y submaterias si no existen
-        materias_nombres = [
-            'Novela', 'Poesía', 'Ensayo', 'Ciencia', 'Historia',
-            'Biografía', 'Cómic', 'Arte', 'Filosofía', 'Tecnología',
+        rutas_materias = [
+            ('Novela',),
+            ('Novela', 'Policíaca'),
+            ('Novela', 'Ciencia ficción'),
+            ('Novela', 'Romántica'),
+            ('Novela', 'Aventura'),
+            ('Novela', 'Histórica'),
+            ('Novela', 'Histórica', 'Terror'),
+            ('Novela', 'Fantástica'),
+            ('Novela', 'Dramática'),
+            ('Novela', 'Comedia'),
+            ('Novela', 'Satírica'),
+            ('Poesía',),
+            ('Ensayo',),
+            ('Ciencia',),
+            ('Historia',),
+            ('Biografía',),
+            ('Cómic',),
+            ('Arte',),
+            ('Filosofía',),
+            ('Tecnología',),
         ]
-        for nombre in materias_nombres:
-            Materia.objects.get_or_create(nombre=nombre)
+        for ruta in rutas_materias:
+            padre = None
+            for nombre in ruta:
+                padre, _ = Materia.objects.get_or_create(
+                    nombre=nombre,
+                    idSuper=padre,
+                )
 
-        novela = Materia.objects.get(nombre='Novela')
-        submaterias_nombres = [
-            'Policíaca', 'Ciencia ficción', 'Romántica', 'Terror',
-            'Aventura', 'Histórica', 'Fantástica', 'Dramática',
-            'Comedia', 'Satírica',
-        ]
-        for nombre in submaterias_nombres:
-            Submateria.objects.get_or_create(nombre=nombre, materia=novela)
-
-        # Obtener las instancias de la BD
-        materias = list(Materia.objects.all())
-        submaterias = list(Submateria.objects.all())
+        materias_terminales = list(
+            Materia.objects.filter(hijos__isnull=True)
+        )
         
         for i in range(n):
             editorial_seleccionada = random.choice(editoriales)
@@ -63,8 +76,7 @@ class Command(BaseCommand):
                 tipo='LIBRO',
                 isbn=fake.isbn13().replace('-', ''),
                 editorial=editorial_seleccionada,
-                materia=random.choice(materias) if materias else None, 
-                submateria=random.choice(submaterias) if submaterias else None,
+                materia=random.choice(materias_terminales) if materias_terminales else None,
                 coleccion=fake.word().capitalize() if random.choice([True, False]) else None,
             )
             obra.save()

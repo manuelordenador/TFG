@@ -1,34 +1,482 @@
 \chapter{Planificación}
+\label{chap:planificacion}
 
-A la hora de trabajar en un proyecto de estas características, se hace necesario diseñar un plan de trabajo realista que permita estructurar el esfuerzo, establecer una rutina de progreso y anticipar los riesgos derivados de las limitaciones propias de un Trabajo de Fin de Grado. Por ello, en este capítulo se abordan las cuestiones relativas a la planificación del proyecto, tanto desde un punto de vista metodológico como desde una perspectiva temporal y de esfuerzo, desglosando las fases del trabajo, la estimación de horas y el calendario previsto. Asimismo, se exponen los condicionantes que han influido en la planificación y las decisiones tomadas al respecto.
+A la hora de trabajar en un proyecto de estas características, se hace necesario diseñar un plan de trabajo realista que permita estructurar el esfuerzo, establecer una rutina de progreso y anticipar los riesgos derivados de las limitaciones propias de un Trabajo de Fin de Grado. Por ello, en este capítulo se abordan las cuestiones relativas a la planificación del proyecto, tanto desde un punto de vista metodológico como desde una perspectiva temporal, económica y de esfuerzo.
+
+En primer lugar, se describe la metodología de trabajo y se exponen los condicionantes y riesgos que han influido en la planificación. A continuación, se estima el esfuerzo mediante puntos de caso de uso, se presenta el calendario previsto y se introduce el seguimiento realizado. Por último, se elabora el presupuesto económico, se contrastan distintos modelos de estimación y se hace balance entre lo planificado y lo realmente empleado.
 
 \section{Metodología de trabajo}
 \label{sec:metodologia}
 
-El modelo de desarrollo adoptado para afrontar este proyecto ha sido el desarrollo iterativo. Según la Agile Alliance \parencite{agilealliance_iterative}, los proyectos iterativos se caracterizan por permitir de forma intencionada la repetición de las actividades de desarrollo y la revisión de los mismos productos de trabajo a lo largo del tiempo, lo que se conoce como reelaboración planificada. Además, este enfoque suele estructurarse en torno a una serie de iteraciones de duración fija, si bien su característica principal no es la periodicidad de los ciclos, sino la posibilidad de refinar progresivamente el resultado hasta lograr un proyecto que cumpla con las necesidades del cliente.
+El modelo de desarrollo adoptado para afrontar este proyecto ha sido el desarrollo iterativo e incremental. Según la Agile Alliance \parencite{agilealliance_iterative}, los proyectos iterativos se caracterizan por permitir de forma intencionada la repetición de las actividades de desarrollo y la revisión de los mismos productos de trabajo a lo largo del tiempo, lo que se conoce como reelaboración planificada. Además, este enfoque suele estructurarse en torno a una serie de iteraciones de duración fija, si bien su característica principal no es la periodicidad de los ciclos, sino la posibilidad de refinar progresivamente el resultado hasta lograr un proyecto que cumpla con las necesidades del cliente. El carácter incremental añade que cada iteración no solo revisa lo anterior, sino que incorpora al producto una parte nueva y funcional.
 
-Aplicado a este Trabajo de Fin de Grado, el desarrollo iterativo se ha materializado en una sucesión de ciclos en los que el autor ha seguido un plan consistente en una serie de fases: planificación, toma de requisitos, análisis, diseño, implementación y pruebas. Al término de cada iteración, el resultado parcial se ha presentado al tutor del proyecto, que ha asumido el rol de cliente y ha proporcionado retroalimentación sobre el trabajo realizado. Dicha retroalimentación se ha incorporado como punto de partida de la siguiente iteración, permitiendo así corregir desviaciones, reajustar prioridades y refinar el producto de forma continua.
+Aplicado a este Trabajo de Fin de Grado, este enfoque se ha materializado en una sucesión de ciclos en los que el autor ha seguido un plan consistente en una serie de fases: planificación, toma de requisitos, análisis, diseño, implementación y pruebas. Al término de cada iteración, el resultado parcial se ha presentado al tutor del proyecto, que ha asumido el rol de cliente y ha proporcionado retroalimentación sobre el trabajo realizado. Dicha retroalimentación se ha incorporado como punto de partida de la siguiente iteración, permitiendo así corregir desviaciones, reajustar prioridades y refinar el producto de forma continua.
 
-Esta dinámica resulta especialmente adecuada para un proyecto de las características de Liber, en el que el alcance funcional ha ido evolucionando conforme se adquiría un mayor conocimiento del dominio del problema y de las necesidades reales de las bibliotecas a las que se orienta la aplicación. La naturaleza iterativa del proceso ha permitido, además, compatibilizar el desarrollo del software con la redacción de la presente memoria, dado que cada iteración ha generado a la vez avances técnicos y documentación asociada a los mismos.
+Esta dinámica resulta especialmente adecuada para un proyecto de las características de Liber, en el que el alcance funcional ha ido evolucionando conforme se adquiría un mayor conocimiento del dominio del problema y de las necesidades reales de las bibliotecas a las que se orienta la aplicación. La naturaleza iterativa del proceso ha permitido, además, compatibilizar el desarrollo del \textit{software} con la redacción de la presente memoria, dado que cada iteración ha generado a la vez avances técnicos y documentación asociada a los mismos.
+
 Se procede ahora a describir los elementos que han marcado la metodología de trabajo utilizada:
-\begin{enumerate}
-	\item Roles: Al haber seguido una metodología iterativa, no se han adoptado roles más allá del desarrollador de la aplicación (adoptado por el alumno), que se encarga de todo lo relacionado con la construcción del proyecto, y el cliente (rol desempeñado por el tutor), quien evalúa la aplicación y facilita la retroalimentación para acercar la aplicación a sus necesidades.
-	\item Eventos: Aunque el desarrollo iterativo no prescribe un calendario de reuniones concreto, en este proyecto se ha establecido un ritmo	de encuentros periódicos con el tutor con una frecuencia aproximada de una a dos reuniones al mes. Estas reuniones han supuesto el principal mecanismo de sincronización y validación del avance del trabajo. En cada encuentro se  solía presentar el estado actual del proyecto, mostrando las nuevas características y funcionalidades implementadas desde la reunión anterior, así como los avances en la redacción de la memoria. A partir de esta revisión conjunta, se discutían tres cuestiones principales: la dirección que estaba tomando el proyecto, las tareas que debían abordarse a continuación una vez revisado lo presentado, y las posibles mejoras o ajustes que podrían adoptarse para futuras iteraciones. De este modo, las reuniones servían como un punto de control del progreso, así como espacio para valorar el punto en que se encontraba el trabajo y tomar decisiones de forma consensuada con el tutor, que asumía el rol de cliente en la validación de cada iteración.
-	\item Artefactos: los artefactos generados consisten en un diario de actividad, en el que se refleja toda labor llevada a cabo relacionada con el trabajo, y un libro de actas redactado en un documento de texto en el que se encuentra tanto las órdenes del día de las reuniones periódicas, como el resultado y las decisiones tomadas en la misma.
-	\item Entorno de trabajo: El canal seleccionado junto a la periodicidad de las reuniones debía facilitar la coordinación entre alumno y tutor. De esta forma se decidió tener entre una y dos semanas periódicas como se ha mencionado, y se tomó la decisión de asistir (en la medida de lo posible) presencialmente. Como no siempre pudo ser así, también han ocurrido reuniones vía videollamada en algunas ocasiones, lo cual no influía en el curso de la reunión. Adicionalmente, ha habido también comunicación vía correo electrónico para dudas urgentes puntuales, entrega de documentos como partes de la memoria para su corrección, o acordar día y medio por el que tener la reunión. Ha sido una comunicación constante que ocurría todas las semanas, facilitando que el tutor pudiera corregir o retroalimentar constantemente.
-\end{enumerate}
-En síntesis, la metodología iterativa aplicada se ha articulado en torno a dos roles claramente diferenciados (desarrollador y cliente), un ritmo constante de reuniones periódicas con el tutor, un conjunto sencillo de artefactos de seguimiento (diario de actividad y libro de actas) y un entorno de trabajo flexible que ha combinado encuentros presenciales, videollamadas y comunicación por correo electrónico. Esta combinación ha permitido mantener un flujo de retroalimentación continuo a lo largo de todo el proyecto, favoreciendo que el producto final se ajustase de forma progresiva a las necesidades planteadas.
+\begin{itemize}
+	\item \textbf{Roles:} Al tratarse de un proyecto individual, no se han adoptado más roles que el de desarrollador de la aplicación (desempeñado por el alumno), que se encarga de todo lo relacionado con la construcción del proyecto, y el de cliente (desempeñado por el tutor), quien evalúa la aplicación y facilita la retroalimentación para acercarla a sus necesidades.
+	\item \textbf{Eventos:} Aunque el desarrollo iterativo no prescribe un calendario de reuniones concreto, en este proyecto se ha establecido un ritmo de encuentros periódicos con el tutor, con una frecuencia aproximada de una a dos reuniones al mes. Estas reuniones han supuesto el principal mecanismo de sincronización y validación del avance del trabajo. En cada encuentro se solía presentar el estado actual del proyecto, mostrando las funcionalidades implementadas desde la reunión anterior, así como los avances en la redacción de la memoria. A partir de esta revisión conjunta, se discutían tres cuestiones principales: la dirección que estaba tomando el proyecto, las tareas que debían abordarse a continuación y las posibles mejoras o ajustes para futuras iteraciones.
+	\item \textbf{Artefactos:} Los artefactos generados consisten en un diario de actividad, en el que se refleja toda labor relacionada con el trabajo, y un libro de actas, redactado en un documento de texto, que recoge tanto el orden del día de las reuniones como las decisiones tomadas en ellas.
+	\item \textbf{Entorno de trabajo:} El canal seleccionado debía facilitar la coordinación entre alumno y tutor. Las reuniones se han celebrado presencialmente en la medida de lo posible, recurriendo a la videollamada cuando no lo era, sin que ello influyera en su desarrollo. Adicionalmente, se ha utilizado el correo electrónico para resolver dudas puntuales, entregar partes de la memoria para su corrección y acordar la fecha y el medio de las reuniones. Esta comunicación ha sido constante, lo que ha facilitado que el tutor pudiera aportar retroalimentación de forma continuada.
+\end{itemize}
+
+En síntesis, la metodología aplicada se ha articulado en torno a dos roles claramente diferenciados, un ritmo constante de reuniones periódicas, un conjunto sencillo de artefactos de seguimiento y un entorno de trabajo flexible. Esta combinación ha permitido mantener un flujo de retroalimentación continuo a lo largo de todo el proyecto, favoreciendo que el producto final se ajustase de forma progresiva a las necesidades planteadas.
+
+\section{Condicionantes y riesgos}
+\label{sec:condicionantes}
+
+La planificación de un Trabajo de Fin de Grado no parte de las mismas condiciones que la de un proyecto profesional. En este caso, han influido principalmente los siguientes condicionantes:
+\begin{itemize}
+	\item \textbf{Carga de trabajo acotada:} La dedicación de referencia es de 300 horas, por lo que el esfuerzo disponible viene fijado de antemano y es el alcance el que debe adaptarse a él.
+	\item \textbf{Equipo unipersonal:} Una sola persona asume el análisis, el diseño, la programación, las pruebas y la documentación, por lo que apenas es posible realizar tareas en paralelo.
+	\item \textbf{Dedicación parcial:} El trabajo se compagina con otras obligaciones, de modo que las horas semanales no son uniformes.
+	\item \textbf{Recursos económicos limitados:} Se recurre a equipos ya disponibles y a herramientas gratuitas o de \textit{software} libre.
+\end{itemize}
+
+% REVISAR: probabilidad e impacto son valoraciones propuestas.
+A partir de estos condicionantes, se han identificado los riesgos recogidos en la tabla \ref{tab:riesgos}, junto con su probabilidad, su impacto y la medida prevista para mitigarlos.
+
+\begin{table}[H]
+	\centering
+	\caption{Riesgos identificados en la planificación del proyecto.}
+	\label{tab:riesgos}
+	\small
+	\begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X c c >{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{ID} & \textbf{Riesgo} & \textbf{Prob.} & \textbf{Impacto} & \textbf{Mitigación} \\
+		\midrule
+		R-01 & Interrupciones o menor dedicación por causas externas. & Alta & Alto & Iteraciones cortas que dejen siempre una versión funcional; posibilidad de ampliar el plazo. \\
+		\addlinespace
+		R-02 & Estimación inicial demasiado optimista. & Alta & Medio & Revisión del plan al final de cada iteración. \\
+		\addlinespace
+		R-03 & Crecimiento o cambio de los requisitos. & Media & Medio & Priorización con el tutor y definición explícita de lo que queda fuera del alcance. \\
+		\addlinespace
+		R-04 & Falta de experiencia con alguna de las tecnologías. & Media & Medio & Iteración inicial dedicada a la formación y a la preparación del entorno. \\
+		\addlinespace
+		R-05 & Cambios tardíos en el modelo de datos. & Media & Alto & Diseño conceptual previo y uso de migraciones. \\
+		\addlinespace
+		R-06 & Diferencias entre los entornos de desarrollo y producción. & Media & Medio & Contenerización con Docker desde el comienzo. \\
+		\addlinespace
+		R-07 & Pérdida de código o documentación. & Baja & Alto & Control de versiones con Git y copia remota en GitHub. \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
 
 \section{Estimación del esfuerzo}
-Para la planificación temporal y de costes existen distintos sistemas de estimación, entre los que destacan dos: la estimación mediante puntos de función y su transformación en líneas de código: el modelo COCOMO II, y la estimación mediante puntos de caso de uso, basada en un análisis previo de los requisitos funcionales de la aplicación.
-En este Trabajo de Fin de Grado se ha optado por el segundo enfoque, la estimación mediante puntos de caso de uso. Esta elección se justifica por tres motivos. Primeramente, el capítulo de Análisis de esta memoria ya recoge un conjunto de criterios de aceptación asociados a cada objetivo general definido, proporcionando una base sólida y verificable para identificar actores y casos de uso sin necesidad de un esfuerzo adicional de modelado. En segundo lugar, el método de puntos de caso de uso no requiere disponer de datos históricos de proyectos anteriores, a diferencia de COCOMO II, cuyos resultados dependen en gran medida de la disponibilidad de métricas históricas representativas del entorno de desarrollo, artefacto del cual no se dispone. En tercer lugar, al ser un proyecto individual y estar acotado su alcance, la simplicidad del método y su compatibilidad con el análisis funcional ya realizado reducen la posibilidad de introducir un sobreesfuerzo de estimación desproporcionado respecto al tamaño del trabajo. Adicionalmente, resulta especialmente adecuado para la metodología de desarrollo elegida; tratándose de un desarrollo iterativo, se revisan constantemente los casos de uso a elaborar, dotando de un mayor control y revisión sobre los mismos y por tanto de su estimación.
+\label{sec:estimacion_esfuerzo}
 
-Sin embargo, no hay que olvidar el sentido de esta herramienta; su propio nombre dice que es una estimación, por lo que se remarca su carácter provisional y sujeto a revisión conforme el desarrollo avanza y el conocimiento del dominio se consolida. En las secciones siguientes se detalla la aplicación concreta del método elegido y los resultados obtenidos.
+Para la planificación temporal y de costes existen distintos sistemas de estimación, entre los que destacan dos: la estimación mediante puntos de función y su transformación en líneas de código para aplicar el modelo COCOMO II, y la estimación mediante puntos de caso de uso, basada en un análisis previo de los requisitos funcionales de la aplicación.
+
+En este Trabajo de Fin de Grado se ha optado por el segundo enfoque como método principal. Esta elección se justifica por tres motivos. Primeramente, el capítulo de Análisis de esta memoria ya recoge los actores y casos de uso del sistema, por lo que se dispone de los datos de entrada del método sin un esfuerzo adicional de modelado. En segundo lugar, los puntos de caso de uso no requieren estimar de antemano el número de líneas de código, un dato difícil de prever al utilizar un \textit{framework} como Django, que resuelve por sí mismo buena parte del comportamiento. En tercer lugar, al ser un proyecto individual de alcance acotado, la simplicidad del método evita dedicar a la estimación un esfuerzo desproporcionado. Adicionalmente, resulta adecuado para la metodología elegida: los casos de uso se revisan en cada iteración y, con ellos, puede revisarse también su estimación.
+
+Sin embargo, no hay que olvidar el sentido de esta herramienta: se trata de una estimación, por lo que se remarca su carácter provisional y sujeto a revisión conforme el desarrollo avanza y el conocimiento del dominio se consolida.
+
+El método, propuesto por Karner \parencite{karner1993}, calcula el tamaño del sistema a partir de sus actores y casos de uso, y lo ajusta después según factores técnicos y del entorno. En los siguientes apartados se aplica paso a paso.
+
+\subsection{Puntos de caso de uso sin ajustar}
+
+El primer sumando es el peso de los actores (UAW, \textit{Unadjusted Actor Weight}). El método asigna un peso de 1 a los sistemas externos que se comunican mediante una interfaz de programación, de 2 a los que lo hacen mediante un protocolo y de 3 a las personas que utilizan una interfaz gráfica. Los cuatro actores de Liber (socio invitado, socio, bibliotecario y administrador) pertenecen a esta última categoría:
+\[ UAW = 4 \times 3 = 12 \]
+
+El segundo sumando es el peso de los casos de uso (UUCW, \textit{Unadjusted Use Case Weight}), que se clasifican según su número de transacciones: simples (hasta 3), medios (de 4 a 7) y complejos (8 o más). De los 29 casos de uso definidos en el capítulo de Análisis (tabla \ref{tab:relacion_cu_actores}), se ha decidido no contabilizar por separado los 14 que son extensión de otro o un paso de este, ya que su comportamiento se considera incluido en el caso de uso del que dependen. La tabla \ref{tab:uucw} muestra la clasificación de los 15 restantes.
+
+\begin{table}[H]
+	\centering
+	\caption{Peso de los casos de uso sin ajustar.}
+	\label{tab:uucw}
+	\small
+	\begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X c c c}
+		\toprule
+		\textbf{Complejidad} & \textbf{Casos de uso} & \textbf{Cantidad} & \textbf{Peso} & \textbf{Total} \\
+		\midrule
+		Simple & CU02, CU09, CU12, CU17, CU20, CU21, CU22, CU26, CU27 & 9 & 5 & 45 \\
+		\addlinespace
+		Media & CU01, CU03, CU04, CU25 & 4 & 10 & 40 \\
+		\addlinespace
+		Compleja & CU18, CU24 & 2 & 15 & 30 \\
+		\midrule
+		\textbf{Total (UUCW)} & & \textbf{15} & & \textbf{115} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Se consideran complejos el registro de ejemplares, que varía según el tipo de obra y puede crear autores, editoriales o productoras, y el préstamo, que comprueba la disponibilidad, las penalizaciones y los límites del socio. La suma de ambos pesos da lugar a los puntos de caso de uso sin ajustar (UUCP):
+\[ UUCP = UAW + UUCW = 12 + 115 = 127 \]
+
+\subsection{Factores de ajuste}
+
+El factor de complejidad técnica (TCF) se obtiene valorando de 0 (irrelevante) a 5 (esencial) trece características del sistema, recogidas en la tabla \ref{tab:factor_tecnico}.
+
+% REVISAR: las valoraciones (0-5) de las dos tablas siguientes son una propuesta. Si se cambia alguna hay que recalcular TF, EF, UCP y horas.
+\begin{table}[H]
+	\centering
+	\caption{Factores de complejidad técnica.}
+	\label{tab:factor_tecnico}
+	\small
+	\begin{tabularx}{\textwidth}{l X c c c}
+		\toprule
+		\textbf{Factor} & \textbf{Descripción} & \textbf{Peso} & \textbf{Valor} & \textbf{Total} \\
+		\midrule
+		T1 & Sistema distribuido & 2 & 1 & 2 \\
+		T2 & Tiempo de respuesta & 1 & 2 & 2 \\
+		T3 & Eficiencia para el usuario final & 1 & 3 & 3 \\
+		T4 & Complejidad del procesamiento interno & 1 & 2 & 2 \\
+		T5 & Reutilización del código & 1 & 3 & 3 \\
+		T6 & Facilidad de instalación & 0,5 & 4 & 2 \\
+		T7 & Facilidad de uso & 0,5 & 4 & 2 \\
+		T8 & Portabilidad & 2 & 5 & 10 \\
+		T9 & Facilidad de mantenimiento & 1 & 4 & 4 \\
+		T10 & Concurrencia & 1 & 1 & 1 \\
+		T11 & Características de seguridad & 1 & 3 & 3 \\
+		T12 & Acceso a terceros & 1 & 0 & 0 \\
+		T13 & Formación de los usuarios & 1 & 1 & 1 \\
+		\midrule
+		\textbf{Total (TF)} & & & & \textbf{35} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Destaca el valor de la portabilidad, que constituye uno de los objetivos generales del proyecto (OBJ-04 en la tabla \ref{tab:objetivos_generales}). Con estos datos:
+\[ TCF = 0{,}6 + 0{,}01 \times TF = 0{,}6 + 0{,}01 \times 35 = 0{,}95 \]
+
+El factor de entorno (ECF) valora de la misma forma ocho características relativas al equipo y a las condiciones de trabajo, que se muestran en la tabla \ref{tab:factor_entorno}. Los dos últimos factores tienen peso negativo porque dificultan el desarrollo.
+
+\begin{table}[H]
+	\centering
+	\caption{Factores de entorno.}
+	\label{tab:factor_entorno}
+	\small
+	\begin{tabularx}{\textwidth}{l X c c c}
+		\toprule
+		\textbf{Factor} & \textbf{Descripción} & \textbf{Peso} & \textbf{Valor} & \textbf{Total} \\
+		\midrule
+		E1 & Familiaridad con el proceso de desarrollo & 1,5 & 3 & 4,5 \\
+		E2 & Experiencia en este tipo de aplicación & 0,5 & 1 & 0,5 \\
+		E3 & Experiencia en orientación a objetos & 1 & 3 & 3 \\
+		E4 & Capacidad del analista principal & 0,5 & 2 & 1 \\
+		E5 & Motivación & 1 & 5 & 5 \\
+		E6 & Estabilidad de los requisitos & 2 & 2 & 4 \\
+		E7 & Personal a tiempo parcial & $-1$ & 5 & $-5$ \\
+		E8 & Dificultad del lenguaje de programación & $-1$ & 2 & $-2$ \\
+		\midrule
+		\textbf{Total (EF)} & & & & \textbf{11} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\[ ECF = 1{,}4 - 0{,}03 \times EF = 1{,}4 - 0{,}03 \times 11 = 1{,}07 \]
+
+\subsection{Esfuerzo estimado}
+
+Aplicando ambos factores se obtienen los puntos de caso de uso ajustados (UCP):
+\[ UCP = UUCP \times TCF \times ECF = 127 \times 0{,}95 \times 1{,}07 \approx 129{,}1 \]
+
+Karner propone una productividad de referencia de 20 horas por persona y punto de caso de uso, lo que daría lugar al siguiente esfuerzo:
+\[ Esfuerzo = 129{,}1 \times 20 \approx 2582 \ \mathrm{horas} \]
+
+Este resultado está muy por encima de las 300 horas de referencia del trabajo. La diferencia es razonable si se tiene en cuenta que esa productividad está pensada para proyectos profesionales, con equipos que deben coordinarse. Además, en Liber muchas funciones habituales, como la autenticación, el panel de administración, la validación de formularios o el acceso a la base de datos, las proporciona Django.
+
+Por todo ello, la cifra obtenida no se ha utilizado como calendario, sino como medida del tamaño del sistema. La planificación se ha construido a la inversa: se fija el esfuerzo disponible (300 horas) y se ajusta el alcance de cada iteración, dando prioridad a los casos de uso esenciales. Esto supone trabajar con una productividad objetivo de $300 / 129{,}1 \approx 2{,}3$ horas por punto de caso de uso, un valor exigente que ya apuntaba al riesgo R-02 de la tabla \ref{tab:riesgos}.
+
 \section{Planificación temporal}
-Este TFG comenzó a finales de febrero de 2026, en principio iba a terminar en mayo o junio, pero por cuestiones externas ha terminado en noviembre. La carga de trabajo estimada es de 300 horas, pero habiendo considerado los bloqueos y parones, ha terminado siendo un trabajo de 400 horas.
+\label{sec:planificacion_temporal}
+
+Este Trabajo de Fin de Grado comenzó a finales de febrero de 2026, tras la firma de la comunicación oficial de inicio el 26 de enero, con la previsión de finalizar en junio del mismo año. En esta sección se presenta la planificación elaborada para ese periodo y se introduce el seguimiento efectuado durante el desarrollo.
+
 \subsection{Planificación temporal inicial}
+\label{subsec:planificacion_inicial}
+
+% REVISAR: planificación propuesta (fechas, horas y contenido). Contrastar con el diario y con el tutor.
+Las 300 horas se repartieron en 17 semanas, desde el 23 de febrero hasta el 21 de junio de 2026, con una dedicación media cercana a las 18 horas semanales. Siguiendo el enfoque descrito en la sección \ref{sec:metodologia}, el trabajo se dividió en una iteración preparatoria y cuatro iteraciones de desarrollo, de entre tres y cuatro semanas. Cada una de estas últimas debía terminar con un incremento funcional que pudiera mostrarse al tutor:
+
+\begin{itemize}
+	\item \textbf{Iteración 0 -- Preparación:} Estudio del dominio y de los sistemas existentes, definición de objetivos y alcance, formación en las tecnologías, primer modelo conceptual de datos y preparación del entorno con Docker.
+	\item \textbf{Iteración 1 -- Usuarios y acceso:} Registro, inicio de sesión, perfil, recuperación de contraseña y permisos según el rol de socio, bibliotecario o administrador.
+	\item \textbf{Iteración 2 -- Catálogo:} Obras y sus tipos, autores, editoriales, productoras y ejemplares, junto con la consulta y búsqueda en el catálogo.
+	\item \textbf{Iteración 3 -- Préstamos:} Préstamo, devolución, prórrogas, límites por tipo de obra y penalizaciones.
+	\item \textbf{Iteración 4 -- Despliegue y cierre:} Configuración de producción, pruebas finales, corrección de errores y revisión completa de la memoria.
+\end{itemize}
+
+El orden responde a las dependencias entre módulos: un préstamo necesita que existan tanto socios como ejemplares, por lo que los usuarios y el catálogo debían abordarse antes. La tabla \ref{tab:planificacion_iteraciones} resume las fechas, las horas y el resultado esperado de cada iteración.
+
+\begin{table}[H]
+	\centering
+	\caption{Planificación temporal inicial por iteraciones.}
+	\label{tab:planificacion_iteraciones}
+	\small
+	\begin{tabularx}{\textwidth}{l l c c >{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{Iteración} & \textbf{Fechas} & \textbf{Semanas} & \textbf{Horas} & \textbf{Resultado esperado} \\
+		\midrule
+		0 -- Preparación & 23 feb -- 15 mar & 3 & 45 & Alcance definido, modelo inicial y entorno operativo \\
+		\addlinespace
+		1 -- Usuarios & 16 mar -- 5 abr & 3 & 55 & Aplicación con acceso por roles \\
+		\addlinespace
+		2 -- Catálogo & 6 abr -- 3 may & 4 & 70 & Catálogo consultable y gestionable \\
+		\addlinespace
+		3 -- Préstamos & 4 may -- 31 may & 4 & 70 & Ciclo completo del préstamo \\
+		\addlinespace
+		4 -- Cierre & 1 jun -- 21 jun & 3 & 60 & Versión desplegable y memoria terminada \\
+		\midrule
+		\textbf{Total} & & \textbf{17} & \textbf{300} & \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Dentro de cada iteración se repiten las mismas actividades, aunque con distinto peso: el análisis predomina al principio, la implementación en las iteraciones centrales y las pruebas y la documentación al final. Este reparto se detalla en la tabla \ref{tab:planificacion_actividades}. La redacción de la memoria se planteó como una tarea continua, para evitar que se acumulara en el último tramo.
+
+\begin{table}[H]
+	\centering
+	\caption{Horas previstas por actividad e iteración.}
+	\label{tab:planificacion_actividades}
+	\small
+	\begin{tabularx}{\textwidth}{X c c c c c c}
+		\toprule
+		\textbf{Actividad} & \textbf{It. 0} & \textbf{It. 1} & \textbf{It. 2} & \textbf{It. 3} & \textbf{It. 4} & \textbf{Total} \\
+		\midrule
+		Planificación, reuniones y formación & 20 & 3 & 3 & 3 & 3 & 32 \\
+		\addlinespace
+		Requisitos y análisis & 10 & 6 & 7 & 7 & 2 & 32 \\
+		\addlinespace
+		Diseño & 5 & 8 & 10 & 9 & 4 & 36 \\
+		\addlinespace
+		Implementación y despliegue & 0 & 25 & 34 & 34 & 18 & 111 \\
+		\addlinespace
+		Pruebas & 0 & 5 & 7 & 8 & 15 & 35 \\
+		\addlinespace
+		Redacción de la memoria & 10 & 8 & 9 & 9 & 18 & 54 \\
+		\midrule
+		\textbf{Total} & \textbf{45} & \textbf{55} & \textbf{70} & \textbf{70} & \textbf{60} & \textbf{300} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+La figura \ref{fig:gantt_inicial} representa este calendario mediante un diagrama de Gantt. Los rombos señalan las revisiones con el tutor previstas al cierre de cada iteración, que se completarían con las reuniones intermedias necesarias.
+
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}[x=0.62cm, y=0.75cm, font=\footnotesize]
+		% meses
+		\foreach \ini/\fin/\mes in {0/1/Feb, 1/5/Marzo, 5/10/Abril, 10/14/Mayo, 14/17/Junio}
+			\draw[fill=black!10] (\ini,0) rectangle node {\mes} (\fin,1);
+		% semanas
+		\foreach \s in {1,...,17}
+			\node[font=\scriptsize] at (\s-0.5,-0.4) {\s};
+		\node[anchor=east] at (-0.2,-0.4) {Semana};
+		% cuadrícula
+		\foreach \s in {0,...,17}
+			\draw[black!15] (\s,-0.8) -- (\s,-6.8);
+		% iteraciones
+		\foreach \fila/\ini/\fin/\nombre in {1/0/3/0 -- Preparación, 2/3/6/1 -- Usuarios, 3/6/10/2 -- Catálogo, 4/10/14/3 -- Préstamos, 5/14/17/4 -- Cierre} {
+			\node[anchor=east] at (-0.2,-\fila-0.3) {\nombre};
+			\fill[black!55] (\ini,-\fila-0.55) rectangle (\fin,-\fila-0.05);
+			\node at (\fin,-\fila-0.3) [draw, fill=white, rotate=45, inner sep=2.2pt] {};
+		}
+		% memoria
+		\node[anchor=east] at (-0.2,-6.3) {Memoria};
+		\fill[black!25] (0,-6.55) rectangle (17,-6.05);
+		\draw (0,-0.8) rectangle (17,-6.8);
+	\end{tikzpicture}
+	\caption{Diagrama de Gantt de la planificación temporal inicial.}
+	\label{fig:gantt_inicial}
+\end{figure}
+
 \subsection{Seguimiento del proyecto}
+\label{subsec:seguimiento}
+
+Una planificación solo resulta útil si se contrasta con el avance real del trabajo. Con este fin, se ha llevado un diario de actividad en el que se han anotado las tareas realizadas y el tiempo dedicado a ellas, complementado con las actas de las reuniones con el tutor. Esta información permite comparar las horas previstas en cada iteración con las realmente empleadas, identificar las desviaciones y explicar sus causas. A continuación, se expone el desarrollo del proyecto a partir de dichos registros.
+
+% PENDIENTE (a mano, con el diario): por iteración, tareas, horas previstas, horas reales, desviación (%) y observaciones.
+
 \section{Presupuesto económico}
-Evaluar el presupuesto usando métodos conocidos y luego hacer una comparación entre ellos.
+\label{sec:presupuesto}
+
+En esta sección se estima el coste que tendría el proyecto si se desarrollase en un entorno profesional. Se parte de la planificación inicial de 300 horas y cuatro meses, y se distinguen los recursos humanos, los recursos materiales y los costes indirectos. Se trata de un cálculo orientativo, ya que no se percibe ninguna remuneración.
+
+\subsection{Recursos humanos}
+
+Aunque una única persona desempeña todas las funciones, su perfil puede asimilarse al de un programador júnior. Para este puesto se ha tomado como referencia un salario medio en España de 23.322~€ brutos anuales \parencite{indeed_junior2026}. Considerando una jornada de 1.800 horas al año, equivale a unos 13~€ por hora. Este importe no incluye las cotizaciones sociales a cargo de la empresa. La tabla \ref{tab:coste_rrhh} reparte el coste según el rol asociado a cada actividad de la planificación.
+
+\begin{table}[H]
+	\centering
+	\caption{Coste estimado de los recursos humanos.}
+	\label{tab:coste_rrhh}
+	\small
+	\begin{tabularx}{\textwidth}{X l c c r}
+		\toprule
+		\textbf{Actividad} & \textbf{Rol} & \textbf{Horas} & \textbf{€/hora} & \textbf{Coste (€)} \\
+		\midrule
+		Planificación, reuniones y formación & Jefe de proyecto & 32 & 13 & 416,00 \\
+		\addlinespace
+		Requisitos y análisis & Analista & 32 & 13 & 416,00 \\
+		\addlinespace
+		Diseño & Diseñador & 36 & 13 & 468,00 \\
+		\addlinespace
+		Implementación y despliegue & Programador & 111 & 13 & 1.443,00 \\
+		\addlinespace
+		Pruebas & Probador & 35 & 13 & 455,00 \\
+		\addlinespace
+		Redacción de la memoria & Documentalista & 54 & 13 & 702,00 \\
+		\midrule
+		\textbf{Total} & & \textbf{300} & & \textbf{3.900,00} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\subsection{Hardware y software}
+
+Los equipos no se han adquirido exclusivamente para este proyecto, por lo que solo se imputa la parte proporcional a su uso. Para ello, se divide el precio de cada componente entre los meses de su vida útil y se multiplica por los cuatro meses previstos, tal y como refleja la tabla \ref{tab:coste_hardware}.
+
+% REVISAR: precios y vida útil son valores de referencia supuestos. Sustituir por los equipos reales y recalcular totales.
+\begin{table}[H]
+	\centering
+	\caption{Coste de amortización del \textit{hardware}.}
+	\label{tab:coste_hardware}
+	\small
+	\begin{tabularx}{\textwidth}{X r c r r}
+		\toprule
+		\textbf{Componente} & \textbf{Precio (€)} & \textbf{Vida útil} & \textbf{€/mes} & \textbf{Coste (€)} \\
+		\midrule
+		Ordenador de desarrollo & 900,00 & 5 años & 15,00 & 60,00 \\
+		\addlinespace
+		Monitor & 150,00 & 5 años & 2,50 & 10,00 \\
+		\addlinespace
+		Teclado y ratón & 48,00 & 4 años & 1,00 & 4,00 \\
+		\addlinespace
+		Raspberry Pi 3B+ y accesorios & 75,00 & 5 años & 1,25 & 5,00 \\
+		\midrule
+		\textbf{Total} & & & \textbf{19,75} & \textbf{79,00} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+En cuanto al \textit{software}, el coste es nulo. Django, PostgreSQL, pgAdmin, Nginx, Git, LaTeX y TeXstudio son \textit{software} libre, mientras que Docker, Visual Studio Code, draw.io, GitHub, DuckDNS y los certificados de Let's Encrypt se han utilizado en sus modalidades gratuitas. La licencia del sistema operativo se considera incluida en el precio del ordenador.
+
+\subsection{Costes indirectos}
+
+Se incluyen aquí los gastos necesarios para trabajar que no pueden atribuirse por completo al proyecto. Al tratarse de consumos compartidos, se imputa únicamente una parte estimada de cada uno, según se recoge en la tabla \ref{tab:coste_indirectos}.
+
+% REVISAR: importes supuestos. Contrastar con facturas propias.
+\begin{table}[H]
+	\centering
+	\caption{Costes indirectos estimados.}
+	\label{tab:coste_indirectos}
+	\small
+	\begin{tabularx}{\textwidth}{X r c r}
+		\toprule
+		\textbf{Concepto} & \textbf{€/mes imputados} & \textbf{Meses} & \textbf{Coste (€)} \\
+		\midrule
+		Electricidad & 6,00 & 4 & 24,00 \\
+		\addlinespace
+		Conexión a internet & 9,00 & 4 & 36,00 \\
+		\midrule
+		\textbf{Total} & \textbf{15,00} & & \textbf{60,00} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\subsection{Presupuesto total}
+
+La suma de las partidas anteriores, recogida en la tabla \ref{tab:presupuesto_total}, sitúa el presupuesto inicial en 4.039,00~€. Más del 96\,\% corresponde a los recursos humanos, por lo que cualquier desviación en las horas se traslada casi directamente al coste.
+
+\begin{table}[H]
+	\centering
+	\caption{Presupuesto inicial del proyecto.}
+	\label{tab:presupuesto_total}
+	\small
+	\begin{tabularx}{\textwidth}{X r}
+		\toprule
+		\textbf{Categoría} & \textbf{Coste (€)} \\
+		\midrule
+		Recursos humanos & 3.900,00 \\
+		\addlinespace
+		\textit{Hardware} & 79,00 \\
+		\addlinespace
+		\textit{Software} & 0,00 \\
+		\addlinespace
+		Costes indirectos & 60,00 \\
+		\midrule
+		\textbf{Total} & \textbf{4.039,00} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
 \subsection{Comparativa entre modelos de estimación}
+\label{subsec:comparativa_modelos}
+
+Para contrastar el resultado de los puntos de caso de uso, se ha aplicado también COCOMO II \parencite{boehm2000}. Este modelo estima el esfuerzo a partir del tamaño del \textit{software} en miles de líneas de código (KSLOC). Como se ha indicado, este dato es difícil de prever, por lo que el cálculo se ha realizado una vez desarrollada la aplicación, a modo de verificación.
+
+% Recuento del 12/12/2026 (archivos en git, sin migraciones, líneas en blanco ni comentarios de línea): Python 2657, HTML 2715, JS 300, CSS 23.
+Liber cuenta con unas 5.700 líneas de código propias entre Python, plantillas HTML, JavaScript y CSS, sin contar migraciones, líneas en blanco ni comentarios de línea. Asignando el valor nominal a todos los factores de escala, cuya suma es 18,97, y a todos los multiplicadores de esfuerzo, se obtiene:
+\[ E = 0{,}91 + 0{,}01 \times 18{,}97 \approx 1{,}10 \]
+\[ PM = 2{,}94 \times 5{,}7^{\,E} \approx 19{,}93 \ \mathrm{personas\mbox{-}mes} \]
+\[ TDEV = 3{,}67 \times PM^{\,0{,}28 + 0{,}2 \times (E - 0{,}91)} \approx 9{,}5 \ \mathrm{meses} \]
+
+Dado que el modelo considera 152 horas por persona y mes, el esfuerzo equivale a unas 3.030 horas, repartidas entre algo más de dos personas durante nueve meses y medio. La tabla \ref{tab:comparativa_modelos} compara ambos modelos con la planificación inicial. En los dos se aplica el mismo coste de 13~€ por hora, y los costes mensuales de \textit{hardware} e indirectos se multiplican por las personas-mes resultantes.
+
+\begin{table}[H]
+	\centering
+	\caption{Comparativa entre modelos de estimación.}
+	\label{tab:comparativa_modelos}
+	\small
+	\begin{tabularx}{\textwidth}{X r r r}
+		\toprule
+		\textbf{Concepto} & \textbf{Puntos de caso de uso} & \textbf{COCOMO II} & \textbf{Planificación inicial} \\
+		\midrule
+		Esfuerzo (horas) & 2.582 & 3.030 & 300 \\
+		\addlinespace
+		Esfuerzo (personas-mes) & 16,99 & 19,93 & 1,97 \\
+		\addlinespace
+		Recursos humanos (€) & 33.566,00 & 39.390,00 & 3.900,00 \\
+		\addlinespace
+		\textit{Hardware} (€) & 335,55 & 393,62 & 79,00 \\
+		\addlinespace
+		Costes indirectos (€) & 254,85 & 298,95 & 60,00 \\
+		\midrule
+		\textbf{Total (€)} & \textbf{34.156,40} & \textbf{40.082,57} & \textbf{4.039,00} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Los dos modelos ofrecen resultados del mismo orden, con una diferencia cercana al 17\,\%, pese a partir de datos distintos: uno mide la funcionalidad y el otro, el código. Ambos, sin embargo, superan ampliamente la dedicación de un Trabajo de Fin de Grado. Esto se debe a que sus valores de referencia proceden de proyectos profesionales, con más coordinación, documentación y control de calidad, y a que no reflejan por completo el trabajo que ahorra un \textit{framework} como Django. Además, en COCOMO II las plantillas HTML pesan lo mismo que el código Python, a pesar de ser más sencillas de escribir.
+
+De los dos, los puntos de caso de uso resultan más adecuados para este proyecto, puesto que pueden aplicarse antes de programar y revisarse en cada iteración. En cualquier caso, para una estimación realista sería necesario ajustar la productividad con datos propios, como los que se obtienen en la sección siguiente.
+
 \section{Balance final}
+\label{sec:balance_final}
+
+Una vez finalizado el proyecto, se comparan las previsiones con los recursos realmente empleados. El trabajo, cuya finalización estaba prevista para junio, concluyó en noviembre de 2026 por cuestiones externas, y las 300 horas iniciales pasaron a ser 400 como consecuencia de los bloqueos y parones sufridos. La tabla \ref{tab:balance_final} resume las desviaciones. El coste final se ha calculado con los mismos precios del presupuesto, aplicados a 400 horas y nueve meses.
+
+\begin{table}[H]
+	\centering
+	\caption{Comparación entre la planificación inicial y el resultado final.}
+	\label{tab:balance_final}
+	\small
+	\begin{tabularx}{\textwidth}{X r r r}
+		\toprule
+		\textbf{Concepto} & \textbf{Previsto} & \textbf{Final} & \textbf{Desviación} \\
+		\midrule
+		Duración (meses) & 4 & 9 & +125,0\,\% \\
+		\addlinespace
+		Esfuerzo (horas) & 300 & 400 & +33,3\,\% \\
+		\addlinespace
+		Recursos humanos (€) & 3.900,00 & 5.200,00 & +33,3\,\% \\
+		\addlinespace
+		\textit{Hardware} (€) & 79,00 & 177,75 & +125,0\,\% \\
+		\addlinespace
+		Costes indirectos (€) & 60,00 & 135,00 & +125,0\,\% \\
+		\midrule
+		\textbf{Coste total (€)} & \textbf{4.039,00} & \textbf{5.512,75} & \textbf{+36,5\,\%} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+La desviación en el calendario es muy superior a la del esfuerzo. El retraso, por tanto, se explica sobre todo por una dedicación menos continuada de lo previsto y no tanto por un aumento del trabajo necesario: la media pasó de unas 18 a unas 10 horas semanales. Se materializaron así los riesgos R-01 y R-02, identificados en la tabla \ref{tab:riesgos}.
+
+Con las 400 horas finales, la productividad ha sido de unas 3,1 horas por punto de caso de uso, frente a las 2,3 previstas. Este dato, aunque procede de un único proyecto, constituye una referencia más cercana que las 20 horas propuestas por Karner para estimar futuros trabajos de características similares.
+
+A pesar de las desviaciones, el enfoque iterativo e incremental ha permitido absorber los parones sin renunciar a los módulos previstos de usuarios, catálogo y préstamos ni al despliegue en producción. Como aprendizaje, en futuros proyectos convendría reservar desde el inicio un margen para imprevistos y revisar el calendario en cuanto se produzca la primera interrupción prolongada.
+
+% PENDIENTE: cuando esté el seguimiento, concretar aquí las causas y las iteraciones con mayor desviación.

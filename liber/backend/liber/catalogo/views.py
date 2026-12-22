@@ -2,14 +2,16 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q, Count
-from .models import Obra, Autor, Libro, Revista, Periodico, Grabacion, Ejemplar, Editorial, Productora
+from .models import (
+    Obra, Autor, Libro, Revista, Periodico, Grabacion, Ejemplar, Editorial,
+    Productora,
+)
 from .forms import LibroForm, RevistaForm, PeriodicoForm, GrabacionForm
 from gestionUsuarios.decorators import bibliotecario_required
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
-from django.contrib.postgres.search import SearchVector
 
 # mapeo de los tipos de formulario
 FORMULARIOS_POR_TIPO = {
@@ -147,7 +149,11 @@ def catalogo_home(request):
 
 def lista_obras(request):
     """Lista todas las obras con búsqueda y filtros"""
-    obras = Obra.objects.all().order_by('titulo')
+    obras = Obra.objects.select_related(
+        'libro__materia__idSuper__idSuper',
+        'revista__materia__idSuper__idSuper',
+        'grabacion__genero__idSuper__idSuper',
+    ).order_by('titulo')
     
     # Búsqueda
     busqueda = request.GET.get('busqueda', '')
@@ -186,13 +192,19 @@ def detalle_obra(request, pk):
     # Obtener datos específicos según el tipo
     datos_especificos = None
     if obra.tipo == 'LIBRO':
-        datos_especificos = Libro.objects.filter(pk=obra.pk).first()
+        datos_especificos = Libro.objects.select_related(
+            'materia__idSuper__idSuper', 'editorial'
+        ).filter(pk=obra.pk).first()
     elif obra.tipo == 'REVISTA':
-        datos_especificos = Revista.objects.filter(pk=obra.pk).first()
+        datos_especificos = Revista.objects.select_related(
+            'materia__idSuper__idSuper'
+        ).filter(pk=obra.pk).first()
     elif obra.tipo == 'PERIODICO':
         datos_especificos = Periodico.objects.filter(pk=obra.pk).first()
     elif obra.tipo == 'GRABACION':
-        datos_especificos = Grabacion.objects.filter(pk=obra.pk).first()
+        datos_especificos = Grabacion.objects.select_related(
+            'genero__idSuper__idSuper', 'productora'
+        ).filter(pk=obra.pk).first()
     
     # Ejemplares de esta obra
     ejemplares = obra.ejemplares.all()

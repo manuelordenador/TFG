@@ -25,13 +25,15 @@ Al estar tratando con un proyecto de estas dimensiones, se hace necesaria una pl
 		\midrule
 		\textbf{CA-01} & El sistema debe permitir el alta, modificación, consulta y baja (CRUD) de Obras intelectuales, almacenando de forma obligatoria su título y signatura. \\
 		\addlinespace
-		\textbf{CA-02} & El sistema debe permitir la creación de Ejemplares físicos asociados obligatoriamente a una Obra preexistente, permitiendo marcar su estado de disponibilidad. \\
+		\textbf{CA-02} & El sistema debe permitir la creación de Ejemplares físicos asociados obligatoriamente a una Obra preexistente, calculando automáticamente su estado de disponibilidad a partir de los préstamos activos. \\
 		\addlinespace
-		\textbf{CA-03} & La aplicación debe gestionar correctamente la especialización de los ejemplares (Libros, Revistas, Periódicos y Grabaciones) cargando dinámicamente sus atributos específicos en la base de datos. \\
+		\textbf{CA-03} & La aplicación debe gestionar correctamente la especialización de las obras (Libros, Revistas, Periódicos y Grabaciones) cargando dinámicamente sus atributos específicos en la base de datos. \\
 		\addlinespace
 		\textbf{CA-04} & El catálogo debe soportar la relación de coautoría (relación N:M), permitiendo que una misma Obra sea vinculada a uno o varios Autores simultáneamente. \\
 		\addlinespace
-		\textbf{CA-05} & La interfaz del catálogo debe permitir a los usuarios realizar búsquedas funcionales y filtrados de los ejemplares. \\
+		\textbf{CA-05} & La interfaz del catálogo debe permitir a los usuarios realizar búsquedas funcionales y filtrados de las obras. \\
+		\addlinespace
+		\textbf{CA-07} & El sistema debe permitir clasificar las obras mediante materias (libros y revistas) y géneros (grabaciones) organizados jerárquicamente, sin limitar el número de niveles e impidiendo que una categoría sea antecesora de sí misma. \\
 		\addlinespace
 		\textbf{CA-06} & El sistema debe validar a nivel de formulario y de base de datos que los identificadores estándar del catálogo (como el ISBN o el EAN) mantengan su propiedad de unicidad para garantizar la integridad de la información. \\
 		\bottomrule
@@ -51,15 +53,15 @@ Al estar tratando con un proyecto de estas dimensiones, se hace necesaria una pl
 			\textbf{Descripción Criterio de Aceptación}
 		\end{minipage} \\
 		\midrule
-		\textbf{CA-01} & El sistema debe implementar un único modelo de base de datos centralizado para la entidad usuario que almacene obligatoriamente el nombre, los apellidos, una contraseña cifrada y un correo electrónico único que actúe como credencial de inicio de sesión. \\
+		\textbf{CA-01} & El sistema debe implementar un único modelo de base de datos centralizado para la entidad usuario que almacene obligatoriamente un nombre de usuario único, que actúa como credencial de inicio de sesión, el nombre, los apellidos, una contraseña cifrada y un correo electrónico único, empleado para la recuperación de la contraseña. \\
 		\addlinespace
-		\textbf{CA-02} & El sistema debe permitir el acceso específico de los socios, validando que posean un número identificativo único y bloqueando automáticamente sus privilegios de reserva o préstamo en caso de que consten como penalizados en la base de datos. \\
+		\textbf{CA-02} & El sistema debe permitir el acceso específico de los socios, validando que posean un número identificativo único y bloqueando automáticamente sus privilegios de préstamo y prórroga en caso de que consten como penalizados en la base de datos. \\
 		\addlinespace
 		\textbf{CA-03} & La interfaz y los formularios para los bibliotecarios deben permitir, de manera exclusiva, la gestión ordinaria del catálogo y el registro de las transacciones de préstamo, validando su identidad mediante unas credenciales de acceso. \\
 		\addlinespace
 		\textbf{CA-04} & El rol de ADMINISTRADOR debe disponer de acceso total e irrestricto a la base de datos para realizar operaciones CRUD completas sobre cualquier tabla o registro de la infraestructura. \\
 		\addlinespace
-		\textbf{CA-05} & El sistema debe denegar el acceso a rutas protegidas mediante un sistema de control de permisos (\textit{middleware}), redirigiendo al usuario a la pantalla de inicio de sesión si intenta forzar manualmente URLs no autorizadas para su rol. \\
+		\textbf{CA-05} & El sistema debe denegar el acceso a rutas protegidas mediante un control de permisos basado en el rol del usuario: si un usuario no autenticado intenta acceder, se le redirigirá a la pantalla de inicio de sesión; si un usuario autenticado intenta forzar manualmente URLs no autorizadas para su rol, se le denegará el acceso. \\
 		\addlinespace
 		\textbf{CA-06} & El sistema debe garantizar que las contraseñas de los usuarios nunca se almacenen en texto plano dentro de la base de datos, delegando en el \textit{framework} el cifrado automático mediante algoritmos de \textit{hash} seguros. \\
 		\bottomrule
@@ -90,6 +92,8 @@ Al estar tratando con un proyecto de estas dimensiones, se hace necesaria una pl
 		\textbf{CA-05} & En el momento de la entrega física del recurso, el sistema debe registrar la fecha del día exacto en el campo de devolución. Si esta fecha es anterior o igual a la fecha límite, la transacción se considerará cerrada con éxito y el ejemplar volverá a estar disponible. \\
 		\addlinespace
 		\textbf{CA-06} & Si el sistema detecta que la devolución se realiza tarde (fecha de devolución posterior a la fecha límite), o que el plazo ha vencido sin haber devuelto el recurso, el sistema debe activar de inmediato el estado de penalización del socio y registrar la fecha del bloqueo. \\
+		\addlinespace
+		\textbf{CA-07} & El sistema debe eliminar de forma automática y periódica los préstamos ya devueltos cuya antigüedad supere el plazo de conservación configurado, sin intervención del personal de la biblioteca. \\
 		\bottomrule
 	\end{tabularx}	
 \end{table}
@@ -115,7 +119,9 @@ Al estar tratando con un proyecto de estas dimensiones, se hace necesaria una pl
 		\addlinespace
 		\textbf{CA-04} & El contenedor de la base de datos debe implementar un volumen de Docker mapeado a la ruta de almacenamiento de PostgreSQL para asegurar la persistencia de los datos, impidiendo que el catálogo, los socios o los préstamos se borren al apagar o reiniciar los contenedores. \\
 		\addlinespace
-		\textbf{CA-05} & El sistema debe ser capaz de replicar exactamente el mismo comportamiento, rendimiento y configuración tanto al ser ejecutado en local como al ser desplegado en la nube. \\
+		\textbf{CA-05} & El sistema debe ser capaz de replicar el mismo comportamiento y configuración tanto al ser ejecutado en local como al ser desplegado en un servidor de producción, sin requerir pasos manuales adicionales sobre la máquina anfitriona. \\
+		\addlinespace
+		\textbf{CA-06} & El despliegue de producción debe poder ejecutarse sobre equipos de bajo coste y arquitectura ARM64 (como una Raspberry Pi) y servir la aplicación a través de HTTPS con certificados obtenidos automáticamente. \\
 		\bottomrule
 	\end{tabularx}	
 \end{table}
@@ -172,9 +178,9 @@ Se debe tener en cuenta que hay ciertos usuarios que cuyos casos de usuario son 
 Aquí se muestran los actores que intervienen en el sistema:
 \begin{itemize}
 	\item \textbf{Socio invitado:} Usuario no autenticado que puede acceder a acciones sencilla de visionado de datos, tales como consultar el catálogo, ver ejemplares o autores. Esto permite ver el fondo de la biblioteca sin tener que registrarse, especialmente útil para hacer una consulta sin tener que darse de alta. Otra funcionalidad destacable para este perfil es registrarse como socio, lo que da pie al siguiente tipo de usuario
-	\item \textbf{Socio:} Usuario autenticado, es representado por una instancia en la base de datos del sistema. Puede realizar funciones más allá de ver el catálogo, siendo la más característica iniciar sesión y recuperar la contraseña, y otras como pedir prestado un ejemplar o solicitar su reserva.
+	\item \textbf{Socio:} Usuario autenticado, es representado por una instancia en la base de datos del sistema. Puede realizar funciones más allá de ver el catálogo, siendo la más característica iniciar sesión y recuperar la contraseña, y otras como consultar sus préstamos o solicitar prórrogas de los mismos.
 	\item \textbf{Bibliotecario:} Los bibliotecarios pueden hacer todo lo que los socios, además de funciones administrativas como registrar ejemplares o gestionar los préstamos de los usuarios, o ver su información.
-	\item \textbf{Administrador:} Es un tipo de usuario que puede modificar toda la base de datos del sistema, independientemente de la tabla que maneje. Este usuario tiene más permisos que cualquier otro, por lo que puede acceder a todos los casos de uso, excepto al registro por motivos obvios. Al ser un rol con tantos permisos, su registro no puede hacerse a través de la aplicación.
+	\item \textbf{Administrador:} Es un tipo de usuario que puede modificar toda la base de datos del sistema, independientemente de la tabla que maneje. Este usuario tiene más permisos que cualquier otro, por lo que puede acceder a todos los casos de uso, excepto a los exclusivos de la condición de socio (registrarse, darse de baja o consultar sus propios préstamos). Al ser un rol con tantos permisos, su registro no puede hacerse a través de la aplicación.
 \end{itemize}
 Al estar ante un conjunto de casos de uso similares que en ciertos momentos son puestos en práctica por diferentes tipos de usuario, lo más lógico ha sido recurrir a la herencia entre ciertos usuarios para simplificar la estructura conceptual de estos casos de uso. Los diferentes tipos de usuario que interactúan con la aplicación son los siguientes:
 \begin{figure}[htb]
@@ -233,7 +239,7 @@ Se enumeran aquí los casos de uso desarrollados:
 	\item \textbf{CU08 -- Consultar disponibilidad}
 	\begin{itemize}
 		\item \textbf{Actor:} Todos.
-		\item \textbf{Descripción:} Permite comprobar si un ejemplar concreto se encuentra disponible para su préstamo o reserva en el momento de la consulta.
+		\item \textbf{Descripción:} Permite comprobar si un ejemplar concreto se encuentra disponible para su préstamo en el momento de la consulta.
 	\end{itemize}
 	
 	\item \textbf{CU09 -- Ver mi información personal}
@@ -359,7 +365,7 @@ Se enumeran aquí los casos de uso desarrollados:
 
 	\item \textbf{CU29 -- Ver préstamo}
 	\begin{itemize}
-		\item \textbf{Actor:} Bibliotecario.
+		\item \textbf{Actor:} Bibliotecario, Administrador.
 		\item \textbf{Descripción:} Permite visualizar el detalle de un préstamo y prorrogar su fecha de devolución a petición del socio. Extiende de la consulta de préstamos de socio.
 	\end{itemize}
 	
@@ -448,7 +454,7 @@ Este tipo de diagrama tiene como objetivo mostrar una vista genérica del funcio
 		\addlinespace
 		CU28 -- Solicitar prórroga & & \checkmark & \checkmark & \checkmark \\
 		\addlinespace
-		CU29 -- Ver préstamo & & & \checkmark & \\
+		CU29 -- Ver préstamo & & & \checkmark & \checkmark \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
@@ -660,16 +666,17 @@ acompañado de los criterios de aceptación que permiten verificar su correcta i
 	\item Una devolución tardía genera una penalización. Esta es indefinida mientras haya préstamos vencidos sin devolver y temporal cuando se devuelve el último préstamo vencido pendiente.
 	\item No se puede prorrogar un préstamo devuelto, vencido o perteneciente a un socio penalizado.
 	\item Cada préstamo admite hasta 3 prórrogas; cada una amplía el vencimiento en 5 días.
-	\item Los plazos, límites, duración de las prórrogas y duración de las penalizaciones deben poder ajustarse mediante configuración.
+	\item Los préstamos devueltos se conservan durante 30 días; pasado ese plazo, se eliminan automáticamente mediante una tarea programada semanal.
+	\item Los plazos, límites, duración de las prórrogas, duración de las penalizaciones y plazo de conservación de los préstamos devueltos deben poder ajustarse mediante configuración.
 \end{itemize}
 
 \section{Requisitos del sistema}
 
-Ya se ha definido qué necesidades van a tener los usuarios dentro del sistema, además de qué rango de acción tienen dentro del mismo mediante los casos de usuario. Ahora se hablará de las necesidades del propio sistema, especificar qué debe hacer bajó qué condiciones. A esta especificación se le denomina requisitos, y constituye el puente entre las necesidades detectadas en las fases iniciales y el diseño técnico que se abordará en capítulos posteriores.
+Ya se ha definido qué necesidades van a tener los usuarios dentro del sistema, además de qué rango de acción tienen dentro del mismo mediante los casos de usuario. Ahora se hablará de las necesidades del propio sistema, especificar qué debe hacer bajo qué condiciones. A esta especificación se le denomina requisitos, y constituye el puente entre las necesidades detectadas en las fases iniciales y el diseño técnico que se abordará en capítulos posteriores.
 
 Los requisitos de un sistema software se pueden clasificar en distintas categorías atendiendo a su naturaleza. Los requisitos funcionales describen las funcionalidades que el sistema debe proporcionar, es decir, qué operaciones debe ser capaz de realizar y qué comportamiento debe exhibir ante las distintas entradas. Los requisitos no funcionales, por su parte, establecen las restricciones y cualidades que el sistema debe cumplir: rendimiento, seguridad, usabilidad, portabilidad, mantenibilidad, etc. Junto a ellos, resulta habitual considerar también los requisitos de información, que definen qué datos debe almacenar y gestionar el sistema.
 
-En esta sección se recogen todos estos tipos de requisitos para Liber. Se comienza detallando los requisitos funcionales, empleando para ello los casos de uso y las historias de usuario como herramientas de especificación. A continuación, se abordan los requisitos de información, que darán lugar al modelo de datos que se desarrollará en el capítulo de diseño. Posteriormente, se exponen los requisitos no funcionales, que recogen las restricciones de calidad, seguridad y despliegue que condicionarán la arquitectura del sistema.
+En esta sección se recogen todos estos tipos de requisitos para Liber. Se comienza detallando los requisitos funcionales, empleando para ello los casos de uso y las historias de usuario como herramientas de especificación. A continuación, se exponen los requisitos no funcionales, que recogen las restricciones de calidad, seguridad y despliegue que condicionarán la arquitectura del sistema. Por último, se abordan los requisitos de información, que darán lugar al modelo de datos que se desarrollará en el capítulo de diseño.
 
 \subsection{Requisitos funcionales}
 \subsubsection{Actores}
@@ -744,7 +751,7 @@ En esta sección se recogen todos estos tipos de requisitos para Liber. Se comie
 
 \begin{description}
 	\item[RF-18 -- Registrar obras]
-	El sistema permitirá a bibliotecarios y administradores registrar obras	de tipo libro, revista, periódico o grabación, junto con sus datos bibliográficos y uno o varios autores.
+	El sistema permitirá a bibliotecarios y administradores registrar obras	de tipo libro, revista, periódico o grabación, junto con sus datos bibliográficos y uno o varios autores. Los libros y las revistas podrán clasificarse en una materia y las grabaciones en un género, seleccionándolos a partir de su ruta jerárquica completa (por ejemplo, ``Novela > Histórica > Terror'').
 	
 	\item[RF-19 -- Gestionar entidades relacionadas]
 	Durante el registro de obras, el sistema permitirá buscar autores, editoriales y productoras, así como crear las entidades que no existan.
@@ -782,48 +789,56 @@ En esta sección se recogen todos estos tipos de requisitos para Liber. Se comie
 
 \begin{description}
 	\item[RF-28 -- Administrar registros]
-	El sistema permitirá al administrador realizar operaciones de consulta,	creación, modificación y eliminación sobre los registros disponibles	desde el panel de administración.
+	El sistema permitirá al administrador realizar operaciones de consulta,	creación, modificación y eliminación sobre los registros disponibles	desde el panel de administración, incluida la gestión de la jerarquía de materias y géneros.
 \end{description}
 
-Con el fin de garantizar la relación entre los requisitos funcionales y casos de uso, se ha elaborado la matriz de trazabilidad que se presenta a continuación. En esta matriz, las filas representan los requisitos funcionales (RF) identificados en el sistema, mientras que las columnas corresponden a los casos de uso (CU) definidos previamente. La intersección de una fila y una columna marcada con un tick (\checkmark) indica que el caso de uso correspondiente satisface el requisito funcional en cuestión. Esta representación verifica de visualmente que cada requisito funcional queda cubierto por al menos un caso de uso, identificando las funcionalidades del sistema involucradas en la satisfacción de cada necesidad. Debido a la extensión de la matriz, esta se presenta dividida en dos tablas complementarias (\ref{tab:trazabilidad_rf_cu_1} y \ref{tab:trazabilidad_rf_cu_2}) para facilitar al lector el visionado de los datos.
+\subsubsection{Procesos automáticos}
+
+\begin{description}
+	\item[RF-29 -- Depurar préstamos finalizados]
+	El sistema eliminará periódicamente, sin intervención de ningún actor, los préstamos devueltos cuya fecha de devolución supere el plazo de conservación configurado. Los préstamos activos no se verán afectados por este proceso.
+\end{description}
+
+Con el fin de garantizar la relación entre los requisitos funcionales y casos de uso, se ha elaborado la matriz de trazabilidad que se presenta a continuación. En esta matriz, las filas representan los requisitos funcionales (RF) identificados en el sistema, mientras que las columnas corresponden a los casos de uso (CU) definidos previamente. La intersección de una fila y una columna marcada con un tick (\checkmark) indica que el caso de uso correspondiente satisface el requisito funcional en cuestión. Esta representación verifica visualmente que cada requisito funcional queda cubierto por al menos un caso de uso, identificando las funcionalidades del sistema involucradas en la satisfacción de cada necesidad. Debido a la extensión de la matriz, esta se presenta dividida en dos tablas complementarias (\ref{tab:trazabilidad_rf_cu_1} y \ref{tab:trazabilidad_rf_cu_2}), que recogen todos los requisitos funcionales frente a los casos de uso CU01--CU15 y CU16--CU29, respectivamente. El requisito RF-29 no figura en la matriz, ya que corresponde a un proceso automático que no es desencadenado por ningún actor.
 
 \begin{table}[H]
 	\centering
 	\caption{Matriz de trazabilidad entre requisitos funcionales y casos de uso (Parte 1).}
 	\label{tab:trazabilidad_rf_cu_1}
 	\scriptsize
-	\setlength{\tabcolsep}{3pt}
-	\begin{tabularx}{\textwidth}{l *{14}{c}}
+	\setlength{\tabcolsep}{2pt}
+	\begin{tabularx}{\textwidth}{l *{15}{c}}
 		\toprule
-		\textbf{RF} & \textbf{CU01} & \textbf{CU02} & \textbf{CU03} & \textbf{CU04} & \textbf{CU05} & \textbf{CU06} & \textbf{CU07} & \textbf{CU08} & \textbf{CU09} & \textbf{CU10} & \textbf{CU11} & \textbf{CU12} & \textbf{CU13} & \textbf{CU14} \\
+		\textbf{RF} & \textbf{CU01} & \textbf{CU02} & \textbf{CU03} & \textbf{CU04} & \textbf{CU05} & \textbf{CU06} & \textbf{CU07} & \textbf{CU08} & \textbf{CU09} & \textbf{CU10} & \textbf{CU11} & \textbf{CU12} & \textbf{CU13} & \textbf{CU14} & \textbf{CU15} \\
 		\midrule
-		RF-01 & \checkmark & & & \checkmark & & & & & & & & & & \\
-		\addlinespace
-		RF-02 & & & & \checkmark & & & & & & & & & & \\
-		\addlinespace
-		RF-03 & & & & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & & & & & & \\
-		\addlinespace
-		RF-04 & & & & \checkmark & \checkmark & \checkmark & & & & & & & & \\
-		\addlinespace
-		RF-05 & & & & \checkmark & & & \checkmark & \checkmark & & & & & & \\
-		\addlinespace
-		RF-06 & \checkmark & & & & & & & & & & & & & \\
-		\addlinespace
-		RF-07 & & \checkmark & & & & & & & & & & & & \\
-		\addlinespace
-		RF-08 & & & \checkmark & & & & & & & & & & & \\
-		\addlinespace
-		RF-09 & & \checkmark & & & & & & & \checkmark & & & & & \\
-		\addlinespace
-		RF-10 & & & & & & & & & & \checkmark & & & & \\
-		\addlinespace
-		RF-11 & & & & & & & & & \checkmark & & & & & \\
-		\addlinespace
-		RF-12 & & & & & & & & & & & \checkmark & & & \\
-		\addlinespace
-		RF-13 & & & & & & & & & & & & \checkmark & \checkmark & \checkmark \\
-		\addlinespace
-		RF-14 & & & & & & & & & & & & & & \\
+		RF-01 &  &  &  & \checkmark &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-02 &  &  &  & \checkmark &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-03 &  &  &  & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark &  &  &  &  &  &  &  \\
+		RF-04 &  &  &  & \checkmark & \checkmark & \checkmark &  &  &  &  &  &  &  &  &  \\
+		RF-05 &  &  &  & \checkmark &  &  & \checkmark & \checkmark &  &  &  &  &  &  &  \\
+		RF-06 & \checkmark &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-07 &  & \checkmark &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-08 &  &  & \checkmark &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-09 &  &  &  &  &  &  &  &  & \checkmark &  &  &  &  &  &  \\
+		RF-10 &  &  &  &  &  &  &  &  &  & \checkmark &  &  &  &  &  \\
+		RF-11 &  &  &  &  &  &  &  &  & \checkmark &  &  &  &  &  &  \\
+		RF-12 &  &  &  &  &  &  &  &  &  &  & \checkmark &  &  &  &  \\
+		RF-13 &  &  &  &  &  &  &  &  &  &  &  & \checkmark & \checkmark &  &  \\
+		RF-14 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-15 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-16 &  &  &  &  &  &  &  &  &  &  &  &  &  & \checkmark &  \\
+		RF-17 &  &  &  &  &  &  &  &  &  &  &  &  &  &  & \checkmark \\
+		RF-18 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-19 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-20 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-21 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-22 &  &  &  &  &  &  &  & \checkmark &  &  &  &  &  &  &  \\
+		RF-23 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-24 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-25 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-26 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-27 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-28 &  &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
@@ -836,38 +851,40 @@ Con el fin de garantizar la relación entre los requisitos funcionales y casos d
 	\setlength{\tabcolsep}{3pt}
 	\begin{tabularx}{\textwidth}{l *{14}{c}}
 		\toprule
-		\textbf{RF} & \textbf{CU15} & \textbf{CU16} & \textbf{CU17} & \textbf{CU18} & \textbf{CU19} & \textbf{CU20} & \textbf{CU21} & \textbf{CU22} & \textbf{CU23} & \textbf{CU24} & \textbf{CU25} & \textbf{CU26} & \textbf{CU27} & \textbf{CU28} \\
+		\textbf{RF} & \textbf{CU16} & \textbf{CU17} & \textbf{CU18} & \textbf{CU19} & \textbf{CU20} & \textbf{CU21} & \textbf{CU22} & \textbf{CU23} & \textbf{CU24} & \textbf{CU25} & \textbf{CU26} & \textbf{CU27} & \textbf{CU28} & \textbf{CU29} \\
 		\midrule
-		RF-15 & & & & & & & \checkmark & & & & & & & \\
-		\addlinespace
-		RF-16 & \checkmark & \checkmark & \checkmark & & & & & & & & & & & \\
-		\addlinespace
-		RF-17 & \checkmark & \checkmark & \checkmark & & & & & & & & & & & \\
-		\addlinespace
-		RF-18 & & & & \checkmark & & & & & & & & & & \\
-		\addlinespace
-		RF-19 & & & & \checkmark & \checkmark & & & & & & & & & \\
-		\addlinespace
-		RF-20 & & & & \checkmark & & \checkmark & & & & & & & & \\
-		\addlinespace
-		RF-21 & & & & & & & & & & \checkmark & \checkmark & & & \\
-		\addlinespace
-		RF-22 & & & & & & & & & & \checkmark & & & & \\
-		\addlinespace
-		RF-23 & & & & & & & & & & \checkmark & & & & \checkmark \\
-		\addlinespace
-		RF-24 & & & & & & & & & & & \checkmark & & & \\
-		\addlinespace
-		RF-25 & & & & & & & & & & & & & \checkmark & \checkmark \\
-		\addlinespace
-		RF-26 & & & & & & & & & & & & \checkmark & & \checkmark \\
-		\addlinespace
-		RF-27 & & & & & & & & & & & & & & \checkmark \\
-		\addlinespace
-		RF-28 & & & & & & & & \checkmark & \checkmark & & & & & \\
+		RF-01 &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-02 &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-03 &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-04 &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-05 &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-06 &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-07 &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-08 &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-09 &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-10 &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-11 &  &  &  &  &  &  &  &  &  &  & \checkmark &  &  &  \\
+		RF-12 &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-13 & \checkmark &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-14 &  & \checkmark &  &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-15 &  &  &  &  &  & \checkmark &  &  &  &  &  &  &  &  \\
+		RF-16 & \checkmark &  &  &  &  &  &  & \checkmark &  &  &  &  &  &  \\
+		RF-17 & \checkmark &  &  &  &  &  &  & \checkmark &  &  &  &  &  &  \\
+		RF-18 &  &  & \checkmark &  &  &  &  &  &  &  &  &  &  &  \\
+		RF-19 &  &  & \checkmark & \checkmark &  &  &  &  &  &  &  &  &  &  \\
+		RF-20 &  &  & \checkmark &  & \checkmark &  &  &  &  &  &  &  &  &  \\
+		RF-21 &  &  &  &  &  &  &  &  & \checkmark & \checkmark &  &  &  &  \\
+		RF-22 &  &  &  &  &  &  &  &  & \checkmark &  &  &  &  &  \\
+		RF-23 &  &  &  &  &  &  &  &  & \checkmark &  &  &  &  &  \\
+		RF-24 &  &  &  &  &  &  &  &  &  & \checkmark &  &  &  &  \\
+		RF-25 &  &  &  &  &  &  &  &  &  &  &  & \checkmark &  & \checkmark \\
+		RF-26 &  &  &  &  &  &  &  &  &  &  & \checkmark &  & \checkmark & \checkmark \\
+		RF-27 &  &  &  &  &  &  &  &  &  &  &  &  & \checkmark & \checkmark \\
+		RF-28 &  &  &  &  &  &  & \checkmark & \checkmark &  &  &  &  &  &  \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
+
 
 \subsection{Reglas funcionales asociadas a los préstamos}
 
@@ -879,7 +896,8 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	\item Los periódicos no podrán prestarse. Las revistas publicadas hace menos de 30 días tampoco podrán prestarse.
 	\item Cada préstamo admitirá hasta 3 prórrogas, de 5 días cada una.
 	\item No se podrán prorrogar préstamos devueltos o vencidos, ni préstamos de socios penalizados.
-	\item Los valores de plazos, límites y penalizaciones podrán ajustarse mediante la configuración de la aplicación.
+	\item Los préstamos devueltos se conservarán durante 30 días desde su devolución; una tarea programada que se ejecuta semanalmente eliminará los que superen ese plazo.
+	\item Los valores de plazos, límites, penalizaciones y conservación de préstamos podrán ajustarse mediante la configuración de la aplicación.
 \end{itemize}
 
 \subsection{Requisitos no funcionales}
@@ -901,7 +919,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	La aplicación mantendrá la coherencia de las relaciones entre usuarios,	obras, ejemplares y préstamos, y validará los datos introducidos en los formularios.
 	
 	\item[RNF-06 -- Portabilidad del despliegue]
-	El sistema se desplegará mediante contenedores Docker para facilitar su ejecución en distintos entornos, tanto locales como en la nube.
+	El sistema se desplegará mediante contenedores Docker orquestados con Docker Compose, con una configuración para desarrollo y otra para producción, de modo que quien clone el repositorio pueda ponerlo en marcha sin pasos manuales adicionales sobre la máquina anfitriona.
 	
 	\item[RNF-07 -- Mantenibilidad]
 	La implementación se organizará en módulos funcionales y utilizará tecnologías y estructuras que faciliten la comprensión y el mantenimiento del código.
@@ -914,6 +932,21 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	
 	\item[RNF-10 -- Adecuación al público objetivo]
 	La interfaz destinada a los socios priorizará la sencillez de uso, mientras que las funciones de gestión estarán disponibles para el	personal autorizado.
+
+	\item[RNF-11 -- Hardware de bajo coste]
+	El entorno de producción deberá poder ejecutarse sobre equipos de bajos recursos y arquitectura ARM64, como una Raspberry Pi, acorde con los medios de las bibliotecas a las que se dirige.
+
+	\item[RNF-12 -- Comunicaciones cifradas]
+	En producción, la aplicación se servirá a través de HTTPS mediante un servidor \textit{web} que actuará como proxy inverso. Los certificados se obtendrán de forma automática para el dominio configurado, sin intervención manual.
+
+	\item[RNF-13 -- Protección de la configuración sensible]
+	Las credenciales y claves del sistema (contraseñas de la base de datos, clave secreta, \textit{tokens} y credenciales de correo) se definirán en archivos de entorno excluidos del control de versiones. El repositorio solo incluirá una plantilla con valores de ejemplo.
+
+	\item[RNF-14 -- Tareas programadas portables]
+	Las tareas periódicas, como la depuración de préstamos finalizados, se ejecutarán dentro de un contenedor propio, sin depender de la configuración del planificador de tareas de la máquina anfitriona.
+
+	\item[RNF-15 -- Privilegios mínimos]
+	En producción, la aplicación se ejecutará con un usuario sin privilegios de administrador dentro de su contenedor, y solo el servidor \textit{web} expondrá puertos al exterior.
 \end{description}
 
 \subsection{Requisitos de información}
@@ -935,16 +968,16 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	Para cada obra, el sistema almacenará su título, signatura, fecha de publicación y tipo, además de la relación con uno o varios autores.
 	
 	\item[RI-06 -- Información de libros]
-	Para cada libro, el sistema almacenará su ISBN, editorial, materia, submateria y colección, cuando estos datos estén disponibles.
+	Para cada libro, el sistema almacenará su ISBN, editorial, materia y colección, cuando estos datos estén disponibles.
 	
 	\item[RI-07 -- Información de revistas]
-	Para cada revista, el sistema almacenará su ISSN, número, volumen, temporada, periodicidad y materia.
+	Para cada revista, el sistema almacenará su ISSN, número, volumen, temporada, periodicidad y materia, cuando estos datos estén disponibles.
 	
 	\item[RI-08 -- Información de periódicos]
 	Para cada periódico, el sistema almacenará su ISSN, número, edición, periodicidad y director.
 	
 	\item[RI-09 -- Información de grabaciones]
-	Para cada grabación, el sistema almacenará su EAN, soporte, duración, productora, género y subgénero, cuando estos datos estén disponibles.
+	Para cada grabación, el sistema almacenará su EAN, soporte, duración, productora y género, cuando estos datos estén disponibles.
 	
 	\item[RI-10 -- Editoriales y productoras]
 	El sistema almacenará el nombre de las editoriales y productoras relacionadas con las obras correspondientes.
@@ -954,10 +987,13 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	
 	\item[RI-12 -- Información de préstamos]
 	Para cada préstamo, el sistema almacenará el socio y el ejemplar asociados, la fecha de inicio, la fecha prevista de devolución, la fecha efectiva de devolución, la fecha de la última prórroga y el
-	número de prórrogas restantes.
-	
+	número de prórrogas restantes. Los préstamos devueltos solo se conservarán durante el plazo configurado.
+
 	\item[RI-13 -- Relaciones entre la información]
 	El sistema permitirá asociar varios autores a una obra y varios ejemplares a una misma obra. Cada préstamo relacionará un socio con un ejemplar concreto.
+
+	\item[RI-14 -- Clasificación temática]
+	El sistema almacenará las materias y los géneros con su nombre y, opcionalmente, la categoría superior de la que dependen, formando jerarquías sin un número de niveles prefijado.
 \end{description}
 	
 	\subsection{Descripción de los datos}
@@ -1073,8 +1109,8 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	
 	\subsubsection{Entidad: GÉNERO}
 	\begin{itemize}
-		\item\textbf{Definición:} Clasificación temática general de las grabaciones.
-		\item\textbf{Reglas:} El nombre del género debe ser único.
+		\item\textbf{Definición:} Clasificación de las grabaciones según su género, organizada de forma jerárquica (por ejemplo, ``Electrónica > Techno'').
+		\item\textbf{Reglas:} Un género puede depender de otro género superior, sin límite de niveles. El nombre no puede repetirse entre géneros con el mismo género superior (o entre los géneros raíz). Un género no puede ser superior de sí mismo ni de ninguno de sus antecesores.
 	\end{itemize}
 	
 	\begin{table}[H]
@@ -1086,13 +1122,17 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E04.1 & Nombre & Nombre del género. & Texto (máx. 50) & Sí & No & Clave primaria natural. \\
+			E04.1 & IDGénero & Identificador del género. & Número entero & Sí & No & Clave primaria, autoincremental. \\
+			\addlinespace
+			E04.2 & Nombre & Nombre del género. & Texto (máx. 50) & No & No & Único entre los géneros con el mismo género superior. \\
+			\addlinespace
+			E04.3 & IDSuperGénero & Referencia al género superior. & Número entero & No & Sí & Clave foránea FK $\rightarrow$ GÉNERO (E04.1). Nulo si es un género raíz. \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
-	
+
 	\begin{itemize}
-		\item\textbf{Identificador:} Nombre (E04.1)
+		\item\textbf{Identificador:} IDGénero (E04.1)
 	\end{itemize}
 	
 	\subsubsection{Entidad: LIBRO (Especialización de OBRA)}
@@ -1110,27 +1150,25 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E11.1 & ISBN & Número Internacional Normalizado para Libros. & Texto (máx. 13) & Sí & No & Clave primaria. Formato ISBN-10 o ISBN-13. \\
+			E09.1 & ISBN & Número Internacional Normalizado para Libros. & Texto (máx. 13) & Sí & No & Clave primaria. Formato ISBN-10 o ISBN-13. \\
 			\addlinespace
-			E11.2 & IDEditorial & Referencia a la editorial. & Número entero & No & No & Clave foránea FK $\rightarrow$ EDITORIAL (E02.1). \\
+			E09.2 & IDEditorial & Referencia a la editorial. & Número entero & No & No & Clave foránea FK $\rightarrow$ EDITORIAL (E02.1). \\
 			\addlinespace
-			E11.3 & IDMateria & Referencia a la materia principal. & Número entero & No & Sí & Clave foránea FK $\rightarrow$ MATERIA (E05.1). \\
+			E09.3 & IDMateria & Referencia a la materia, en cualquier nivel de la jerarquía. & Número entero & No & Sí & Clave foránea FK $\rightarrow$ MATERIA (E05.1). \\
 			\addlinespace
-			E11.4 & IDSubmateria & Referencia a la submateria. & Número entero & No & Sí & Clave foránea FK $\rightarrow$ SUBMATERIA (E09.1). \\
-			\addlinespace
-			E11.5 & Colección & Nombre de la colección. & Texto (máx. 255) & No & Sí & -- \\
+			E09.4 & Colección & Nombre de la colección. & Texto (máx. 255) & No & Sí & -- \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
 	
 	\begin{itemize}
-		\item\textbf{Identificador:} ISBN (E11.1)
+		\item\textbf{Identificador:} ISBN (E09.1)
 	\end{itemize}
 	
 	\subsubsection{Entidad: MATERIA}
 	\begin{itemize}
-		\item\textbf{Definición:} Área de conocimiento general que clasifica las obras.
-		\item\textbf{Reglas:} El nombre de la materia debe ser único.
+		\item\textbf{Definición:} Área de conocimiento que clasifica libros y revistas, organizada de forma jerárquica (por ejemplo, ``Novela > Histórica > Terror'').
+		\item\textbf{Reglas:} Una materia puede depender de otra materia superior, sin límite de niveles. El nombre no puede repetirse entre materias con la misma materia superior (o entre las materias raíz). Una materia no puede ser superior de sí misma ni de ninguna de sus antecesoras.
 	\end{itemize}
 	
 	\begin{table}[H]
@@ -1142,13 +1180,17 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E05.1 & Nombre & Nombre de la materia. & Texto (máx. 50) & Sí & No & Clave primaria natural. \\
+			E05.1 & IDMateria & Identificador de la materia. & Número entero & Sí & No & Clave primaria, autoincremental. \\
+			\addlinespace
+			E05.2 & Nombre & Nombre de la materia. & Texto (máx. 50) & No & No & Único entre las materias con la misma materia superior. \\
+			\addlinespace
+			E05.3 & IDSuperMateria & Referencia a la materia superior. & Número entero & No & Sí & Clave foránea FK $\rightarrow$ MATERIA (E05.1). Nulo si es una materia raíz. \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
-	
+
 	\begin{itemize}
-		\item\textbf{Identificador:} Nombre (E05.1)
+		\item\textbf{Identificador:} IDMateria (E05.1)
 	\end{itemize}
 	
 	\subsubsection{Entidad: OBRA}
@@ -1198,21 +1240,21 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E12.1 & ISSN & Número Internacional de Publicaciones Seriadas. & Texto (máx. 8) & Sí & No & Clave primaria. Formato ISSN. \\
+			E10.1 & ISSN & Número Internacional de Publicaciones Seriadas. & Texto (máx. 8) & Sí & No & Clave primaria. Formato ISSN. \\
 			\addlinespace
-			E12.2 & Número & Número del ejemplar. & Número entero & No & Sí & -- \\
+			E10.2 & Número & Número del ejemplar. & Número entero & No & Sí & -- \\
 			\addlinespace
-			E12.3 & Edición & Edición geográfica o temporal. & Texto (máx. 50) & No & Sí & -- \\
+			E10.3 & Edición & Edición geográfica o temporal. & Texto (máx. 50) & No & Sí & -- \\
 			\addlinespace
-			E12.4 & Periodicidad & Frecuencia de publicación. & Texto (máx. 50) & No & No & -- \\
+			E10.4 & Periodicidad & Frecuencia de publicación. & Texto (máx. 50) & No & No & -- \\
 			\addlinespace
-			E12.5 & Director & Nombre del director. & Texto (máx. 100) & No & Sí & -- \\
+			E10.5 & Director & Nombre del director. & Texto (máx. 100) & No & Sí & -- \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
 	
 	\begin{itemize}
-		\item\textbf{Identificador:} ISSN (E12.1)
+		\item\textbf{Identificador:} ISSN (E10.1)
 	\end{itemize}
 	
 	\subsubsection{Entidad: PRODUCTORA}
@@ -1256,23 +1298,23 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E13.1 & ISSN & Número Internacional de Publicaciones Seriadas. & Texto (máx. 8) & Sí & No & Clave primaria. Formato ISSN. \\
+			E11.1 & ISSN & Número Internacional de Publicaciones Seriadas. & Texto (máx. 8) & Sí & No & Clave primaria. Formato ISSN. \\
 			\addlinespace
-			E13.2 & Número & Número del ejemplar. & Número entero & No & Sí & -- \\
+			E11.2 & Número & Número del ejemplar. & Número entero & No & Sí & -- \\
 			\addlinespace
-			E13.3 & Volumen & Volumen de la publicación. & Número entero & No & Sí & -- \\
+			E11.3 & Volumen & Volumen de la publicación. & Número entero & No & Sí & -- \\
 			\addlinespace
-			E13.4 & Temporada & Temporada de publicación. & Texto (máx. 50) & No & Sí & -- \\
+			E11.4 & Temporada & Temporada de publicación. & Texto (máx. 50) & No & Sí & -- \\
 			\addlinespace
-			E13.5 & Periodicidad & Frecuencia de publicación. & Texto (máx. 50) & No & Sí & -- \\
+			E11.5 & Periodicidad & Frecuencia de publicación. & Texto (máx. 50) & No & Sí & -- \\
 			\addlinespace
-			E13.6 & Materia & Materia sobre la que trata. & Texto (máx. 100) & No & No & -- \\
+			E11.6 & IDMateria & Referencia a la materia sobre la que trata. & Número entero & No & Sí & Clave foránea FK $\rightarrow$ MATERIA (E05.1). \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
 	
 	\begin{itemize}
-		\item\textbf{Identificador:} ISSN (E13.1)
+		\item\textbf{Identificador:} ISSN (E11.1)
 	\end{itemize}
 	
 	\subsubsection{Entidad: GRABACIÓN (Especialización de OBRA)}
@@ -1290,81 +1332,27 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E14.1 & EAN & Código de barras internacional. & Texto (máx. 13) & Sí & No & Clave primaria. Formato EAN-13. \\
+			E12.1 & EAN & Código de barras internacional. & Texto (máx. 13) & Sí & No & Clave primaria. Formato EAN-13. \\
 			\addlinespace
-			E14.2 & Soporte & Tipo de soporte físico. & Lista de opciones & No & No & Valores: CD, DVD, BLURAY, VINILO, CASETE, VHS. \\
+			E12.2 & Soporte & Tipo de soporte físico. & Lista de opciones & No & No & Valores: CD, DVD, BLURAY, VINILO, CASETE, VHS. \\
 			\addlinespace
-			E14.3 & Duración & Duración total de la grabación. & Tiempo & No & No & Formato hh:mm:ss. \\
+			E12.3 & Duración & Duración total de la grabación. & Tiempo & No & No & Formato hh:mm:ss. \\
 			\addlinespace
-			E14.4 & IDProductora & Referencia a la productora. & Número entero & No & Sí & Clave foránea FK $\rightarrow$ PRODUCTORA (E07.1). \\
+			E12.4 & IDProductora & Referencia a la productora. & Número entero & No & Sí & Clave foránea FK $\rightarrow$ PRODUCTORA (E07.1). \\
 			\addlinespace
-			E14.5 & IDGénero & Referencia al género. & Número entero & No & Sí & Clave foránea FK $\rightarrow$ GÉNERO (E04.1). \\
-			\addlinespace
-			E14.6 & IDSubgénero & Referencia al subgénero. & Número entero & No & Sí & Clave foránea FK $\rightarrow$ SUBGÉNERO (E08.1). \\
+			E12.5 & IDGénero & Referencia al género, en cualquier nivel de la jerarquía. & Número entero & No & Sí & Clave foránea FK $\rightarrow$ GÉNERO (E04.1). \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
 	
 	\begin{itemize}
-		\item\textbf{Identificador:} EAN (E14.1)
-	\end{itemize}
-	
-	\subsubsection{Entidad: SUBGÉNERO}
-	\begin{itemize}
-		\item\textbf{Definición:} Clasificación temática específica dentro de un género.
-		\item\textbf{Reglas:} Un subgénero solo puede pertenecer a un género.
-	\end{itemize}
-	
-	\begin{table}[H]
-		\centering
-		\caption{Atributos de la entidad SUBGÉNERO.}
-		\label{tab:dict_subgenero}
-		\small
-		\begin{tabularx}{\textwidth}{l l X l c c X}
-			\toprule
-			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
-			\midrule
-			E08.1 & Nombre & Nombre del subgénero. & Texto (máx. 50) & No & No & Clave compuesta con el Género. \\
-			\addlinespace
-			E08.2 & NombreGénero & Referencia al género al que pertenece. & Texto (máx. 50) & No & No & Clave foránea FK $\rightarrow$ GÉNERO (E04.1). \\
-			\bottomrule
-		\end{tabularx}
-	\end{table}
-	
-	\begin{itemize}
-		\item\textbf{Identificador:} (Combinación de Nombre y NombreGénero)
-	\end{itemize}
-	
-	\subsubsection{Entidad: SUBMATERIA}
-	\begin{itemize}
-		\item\textbf{Definición:} División específica dentro de un área de conocimiento general.
-		\item\textbf{Reglas:} Una submateria solo puede pertenecer a una materia.
-	\end{itemize}
-	
-	\begin{table}[H]
-		\centering
-		\caption{Atributos de la entidad SUBMATERIA.}
-		\label{tab:dict_submateria}
-		\small
-		\begin{tabularx}{\textwidth}{l l X l c c X}
-			\toprule
-			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
-			\midrule
-			E09.1 & Nombre & Nombre de la submateria. & Texto (máx. 50) & No & No & Clave compuesta con la Materia. \\
-			\addlinespace
-			E09.2 & NombreMateria & Referencia a la materia principal. & Texto (máx. 50) & No & No & Clave foránea FK $\rightarrow$ MATERIA (E05.1). \\
-			\bottomrule
-		\end{tabularx}
-	\end{table}
-	
-	\begin{itemize}
-		\item\textbf{Identificador:} (Combinación de Nombre y NombreMateria)
+		\item\textbf{Identificador:} EAN (E12.1)
 	\end{itemize}
 	
 	\subsubsection{Entidad: USUARIO}
 	\begin{itemize}
 		\item\textbf{Definición:} Entidad base que centraliza los atributos comunes a socios, bibliotecarios y administradores.
-		\item\textbf{Reglas:} El correo electrónico debe ser único y válido. La contraseña se almacena cifrada.
+		\item\textbf{Reglas:} El nombre de usuario, que se emplea para iniciar sesión, y el correo electrónico deben ser únicos. La contraseña se almacena cifrada.
 	\end{itemize}
 	
 	\begin{table}[H]
@@ -1376,32 +1364,32 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E10.1 & IDUsuario & Identificador del usuario. & Número entero & Sí & No & Clave primaria, autoincremental. \\
+			E08.1 & IDUsuario & Identificador del usuario. & Número entero & Sí & No & Clave primaria, autoincremental. \\
 			\addlinespace
-			E10.2 & Username & Nombre de usuario para iniciar sesión. & Texto (máx. 150) & Sí & No & Alfanumérico. \\
+			E08.2 & Username & Nombre de usuario para iniciar sesión. & Texto (máx. 150) & Sí & No & Alfanumérico. \\
 			\addlinespace
-			E10.3 & Nombre & Nombre de la persona. & Texto (máx. 30) & No & Sí & -- \\
+			E08.3 & Nombre & Nombre de la persona. & Texto (máx. 150) & No & Sí & -- \\
 			\addlinespace
-			E10.4 & Apellidos & Apellidos de la persona. & Texto (máx. 150) & No & Sí & -- \\
+			E08.4 & Apellidos & Apellidos de la persona. & Texto (máx. 150) & No & Sí & -- \\
 			\addlinespace
-			E10.5 & CorreoE & Correo electrónico. & Texto (máx. 254) & Sí & No & Debe cumplir formato email (usuario@dominio). \\
+			E08.5 & CorreoE & Correo electrónico. & Texto (máx. 254) & Sí & No & Debe cumplir formato email (usuario@dominio). \\
 			\addlinespace
-			E10.6 & Contraseña & Contraseña cifrada. & Texto (máx. 128) & No & No & Almacenamiento mediante hash (Django). \\
+			E08.6 & Contraseña & Contraseña cifrada. & Texto (máx. 128) & No & No & Almacenamiento mediante hash (Django). \\
 			\addlinespace
-			E10.7 & Teléfono & Teléfono de contacto. & Texto (máx. 20) & No & Sí & -- \\
+			E08.7 & Teléfono & Teléfono de contacto. & Texto (máx. 20) & No & Sí & -- \\
 			\addlinespace
-			E10.8 & Género & Género de la persona. & Lista de opciones & No & Sí & Valores: H, M, O, X. \\
+			E08.8 & Género & Género de la persona. & Lista de opciones & No & Sí & Valores: H, M, O, X. \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
 	
 	\begin{itemize}
-		\item\textbf{Identificador:} IDUsuario (E10.1)
+		\item\textbf{Identificador:} IDUsuario (E08.1)
 	\end{itemize}
 	
 	\subsubsection{Entidad: SOCIO (Especialización de USUARIO)}
 	\begin{itemize}
-		\item\textbf{Definición:} Especialización de usuario con privilegios de préstamo y reserva.
+		\item\textbf{Definición:} Especialización de usuario con privilegios de préstamo.
 		\item\textbf{Reglas:} El número de socio se genera automáticamente. Un socio puede estar penalizado.
 	\end{itemize}
 	
@@ -1414,21 +1402,21 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E15.1 & IDUsuario & Referencia al usuario base. & Número entero & Sí & No & Clave primaria y foránea FK $\rightarrow$ USUARIO (E10.1). \\
+			E13.1 & IDUsuario & Referencia al usuario base. & Número entero & Sí & No & Clave primaria y foránea FK $\rightarrow$ USUARIO (E08.1). \\
 			\addlinespace
-			E15.2 & NumSocio & Número identificativo del socio. & Número entero & Sí & No & Generado automáticamente. \\
+			E13.2 & NumSocio & Número identificativo del socio. & Número entero & Sí & No & Generado automáticamente. \\
 			\addlinespace
-			E15.3 & FechaPenalización & Fecha de la penalización. & Fecha & No & Sí & Formato AAAA-MM-DD. \\
+			E13.3 & FechaPenalización & Fecha de la penalización. & Fecha & No & Sí & Formato AAAA-MM-DD. \\
 			\addlinespace
-			E15.4 & FechaBaja & Fecha de baja del socio. & Fecha & No & Sí & Formato AAAA-MM-DD. \\
+			E13.4 & FechaBaja & Fecha de baja del socio. & Fecha & No & Sí & Formato AAAA-MM-DD. \\
 			\addlinespace
-			E15.5 & EstadoPenalización & Estado actual. & Lista de opciones & No & No & Valores: SIN, TEMP, IND. \\
+			E13.5 & EstadoPenalización & Estado actual. & Lista de opciones & No & No & Valores: SIN, TEMP, IND. \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
 	
 	\begin{itemize}
-		\item\textbf{Identificador:} IDUsuario (E15.1)
+		\item\textbf{Identificador:} IDUsuario (E13.1)
 	\end{itemize}
 	
 	\subsubsection{Entidad: BIBLIOTECARIO (Especialización de USUARIO)}
@@ -1446,17 +1434,17 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E16.1 & IDUsuario & Referencia al usuario base. & Número entero & Sí & No & Clave primaria y foránea FK $\rightarrow$ USUARIO (E10.1). \\
+			E14.1 & IDUsuario & Referencia al usuario base. & Número entero & Sí & No & Clave primaria y foránea FK $\rightarrow$ USUARIO (E08.1). \\
 			\addlinespace
-			E16.2 & NumEmpleado & Número identificativo del empleado. & Texto (máx. 20) & Sí & No & Generado automáticamente. \\
+			E14.2 & NumEmpleado & Número identificativo del empleado. & Texto (máx. 20) & Sí & No & Generado automáticamente. \\
 			\addlinespace
-			E16.3 & Turno & Turno de trabajo. & Lista de opciones & No & Sí & Valores: MANANA, TARDE. \\
+			E14.3 & Turno & Turno de trabajo. & Lista de opciones & No & Sí & Valores: MANANA, TARDE. \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
 	
 	\begin{itemize}
-		\item\textbf{Identificador:} IDUsuario (E16.1)
+		\item\textbf{Identificador:} IDUsuario (E14.1)
 	\end{itemize}
 	
 	\subsubsection{Entidad: ADMINISTRADOR (Especialización de USUARIO)}
@@ -1474,13 +1462,13 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E17.1 & IDUsuario & Referencia al usuario base. & Número entero & Sí & No & Clave primaria y foránea FK $\rightarrow$ USUARIO (E10.1). \\
+			E15.1 & IDUsuario & Referencia al usuario base. & Número entero & Sí & No & Clave primaria y foránea FK $\rightarrow$ USUARIO (E08.1). \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
 	
 	\begin{itemize}
-		\item\textbf{Identificador:} IDUsuario (E17.1)
+		\item\textbf{Identificador:} IDUsuario (E15.1)
 	\end{itemize}
 	
 	\subsubsection*{Relaciones}
@@ -1507,10 +1495,32 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 		\end{tabularx}
 	\end{table}
 	
+	\subsubsection{Relación: CORRESPONDER}
+	\begin{itemize}
+		\item\textbf{Definición:} Vincula una grabación con el género en el que se clasifica.
+		\item\textbf{Reglas:} Cada grabación puede clasificarse, como máximo, en un género de cualquier nivel de la jerarquía; un género puede clasificar varias grabaciones.
+	\end{itemize}
+	
+	\begin{table}[H]
+		\centering
+		\caption{Entidades participantes en la relación CORRESPONDER.}
+		\label{tab:rel_corresponder}
+		\small
+		\begin{tabularx}{\textwidth}{X l c c}
+			\toprule
+			\textbf{ID} & \textbf{Nombre Entidad} & \textbf{Participación} & \textbf{Cardinalidad} \\
+			\midrule
+			E12 & GRABACIÓN & Opcional (0) & Muchos (N) \\
+			\addlinespace
+			E04 & GÉNERO & Opcional (0) & Uno (1) \\
+			\bottomrule
+		\end{tabularx}
+	\end{table}
+	
 	\subsubsection{Relación: CREAR}
 	\begin{itemize}
 		\item\textbf{Definición:} Vincula uno o varios autores con sus creaciones intelectuales.
-		\item\textbf{Reglas:} Solo aplica a libros y grabaciones.
+		\item\textbf{Reglas:} Aplica a cualquier tipo de obra. Toda obra debe registrarse con al menos un autor, y un mismo autor puede participar en varias obras.
 	\end{itemize}
 	
 	\begin{table}[H]
@@ -1531,8 +1541,8 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	
 	\subsubsection{Relación: DISTRIBUIR}
 	\begin{itemize}
-		\item\textbf{Definición:} Vincula una obra con su editorial o productora correspondiente.
-		\item\textbf{Reglas:} Una obra puede ser distribuida por una editorial o una productora.
+		\item\textbf{Definición:} Vincula una grabación con la productora que la distribuye.
+		\item\textbf{Reglas:} Cada grabación puede estar asociada, como máximo, a una productora; una productora puede distribuir varias grabaciones.
 	\end{itemize}
 	
 	\begin{table}[H]
@@ -1544,9 +1554,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre Entidad} & \textbf{Participación} & \textbf{Cardinalidad} \\
 			\midrule
-			E06 & OBRA & Obligatoria (1) & Muchos (N) \\
-			\addlinespace
-			E02 & EDITORIAL & Opcional (0) & Uno (1) \\
+			E12 & GRABACIÓN & Opcional (0) & Muchos (N) \\
 			\addlinespace
 			E07 & PRODUCTORA & Opcional (0) & Uno (1) \\
 			\bottomrule
@@ -1555,8 +1563,8 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	
 	\subsubsection{Relación: EDITAR}
 	\begin{itemize}
-		\item\textbf{Definición:} Vincula una obra con la materia o subgénero al que pertenece.
-		\item\textbf{Reglas:} Permite clasificar las obras según su temática.
+		\item\textbf{Definición:} Vincula un libro con la editorial que lo publica.
+		\item\textbf{Reglas:} Todo libro debe estar asociado a una editorial; una editorial puede publicar varios libros.
 	\end{itemize}
 	
 	\begin{table}[H]
@@ -1568,11 +1576,9 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre Entidad} & \textbf{Participación} & \textbf{Cardinalidad} \\
 			\midrule
-			E06 & OBRA & Obligatoria (1) & Muchos (N) \\
+			E09 & LIBRO & Opcional (0) & Muchos (N) \\
 			\addlinespace
-			E05 & MATERIA & Opcional (0) & Uno (1) \\
-			\addlinespace
-			E08 & SUBGÉNERO & Opcional (0) & Uno (1) \\
+			E02 & EDITORIAL & Obligatoria (1) & Uno (1) \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
@@ -1594,13 +1600,13 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\midrule
 			E06 & OBRA (Supertipo) & Obligatoria (1) & Uno (1) \\
 			\addlinespace
-			E11 & LIBRO (Subtipo) & Opcional (0) & Uno (1) \\
+			E09 & LIBRO (Subtipo) & Opcional (0) & Uno (1) \\
 			\addlinespace
-			E13 & REVISTA (Subtipo) & Opcional (0) & Uno (1) \\
+			E11 & REVISTA (Subtipo) & Opcional (0) & Uno (1) \\
 			\addlinespace
-			E12 & PERIÓDICO (Subtipo) & Opcional (0) & Uno (1) \\
+			E10 & PERIÓDICO (Subtipo) & Opcional (0) & Uno (1) \\
 			\addlinespace
-			E14 & GRABACIÓN (Subtipo) & Opcional (0) & Uno (1) \\
+			E12 & GRABACIÓN (Subtipo) & Opcional (0) & Uno (1) \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
@@ -1620,13 +1626,37 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre Entidad} & \textbf{Participación} & \textbf{Cardinalidad} \\
 			\midrule
-			E10 & USUARIO (Supertipo) & Obligatoria (1) & Uno (1) \\
+			E08 & USUARIO (Supertipo) & Obligatoria (1) & Uno (1) \\
 			\addlinespace
-			E15 & SOCIO (Subtipo) & Opcional (0) & Uno (1) \\
+			E13 & SOCIO (Subtipo) & Opcional (0) & Uno (1) \\
 			\addlinespace
-			E16 & BIBLIOTECARIO (Subtipo) & Opcional (0) & Uno (1) \\
+			E14 & BIBLIOTECARIO (Subtipo) & Opcional (0) & Uno (1) \\
 			\addlinespace
-			E17 & ADMINISTRADOR (Subtipo) & Opcional (0) & Uno (1) \\
+			E15 & ADMINISTRADOR (Subtipo) & Opcional (0) & Uno (1) \\
+			\bottomrule
+		\end{tabularx}
+	\end{table}
+	
+	\subsubsection{Relación: PERTENECER}
+	\begin{itemize}
+		\item\textbf{Definición:} Vincula un libro o una revista con la materia en la que se clasifica.
+		\item\textbf{Reglas:} Cada libro o revista puede clasificarse, como máximo, en una materia de cualquier nivel de la jerarquía; una materia puede clasificar varias obras.
+	\end{itemize}
+	
+	\begin{table}[H]
+		\centering
+		\caption{Entidades participantes en la relación PERTENECER.}
+		\label{tab:rel_pertenecer}
+		\small
+		\begin{tabularx}{\textwidth}{X l c c}
+			\toprule
+			\textbf{ID} & \textbf{Nombre Entidad} & \textbf{Participación} & \textbf{Cardinalidad} \\
+			\midrule
+			E09 & LIBRO & Opcional (0) & Muchos (N) \\
+			\addlinespace
+			E11 & REVISTA & Opcional (0) & Muchos (N) \\
+			\addlinespace
+			E05 & MATERIA & Opcional (0) & Uno (1) \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
@@ -1634,7 +1664,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	\subsubsection{Relación: PRESTAR}
 	\begin{itemize}
 		\item\textbf{Definición:} Relación entre un socio y un ejemplar que registra el ciclo de vida del préstamo.
-		\item\textbf{Reglas:} Un socio puede tener varios préstamos activos simultáneamente, pero un ejemplar concreto solo puede estar prestado a un socio a la vez.
+		\item\textbf{Reglas:} Un socio puede tener varios préstamos activos simultáneamente, pero un ejemplar concreto solo puede estar prestado a un socio a la vez. Los préstamos devueltos se eliminan automáticamente una vez transcurrido el plazo de conservación configurado (30 días por defecto).
 	\end{itemize}
 	
 	\begin{table}[H]
@@ -1648,7 +1678,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\midrule
 			E03 & EJEMPLAR & Opcional (0) & Muchos (N) \\
 			\addlinespace
-			E15 & SOCIO & Opcional (0) & Muchos (N) \\
+			E13 & SOCIO & Opcional (0) & Muchos (N) \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
@@ -1664,13 +1694,57 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\midrule
 			R01.1 & FechaInicio & Fecha en la que se inicia el préstamo. & Fecha & No & No & Formato AAAA-MM-DD. Se asigna automáticamente al crear. \\
 			\addlinespace
-			R01.2 & FechaFin & Fecha límite de devolución. & Fecha & No & No & Calculada sumando 20 días a FechaInicio. \\
+			R01.2 & FechaFin & Fecha límite de devolución. & Fecha & No & No & Calculada sumando a FechaInicio el plazo de préstamo configurado (20 días por defecto). Cada prórroga la amplía. \\
 			\addlinespace
 			R01.3 & FechaDevolución & Fecha real de devolución. & Fecha & No & Sí & Se actualiza al registrar la devolución. \\
 			\addlinespace
 			R01.4 & FechaProrroga & Fecha de la última prórroga. & Fecha & No & Sí & Se actualiza al aplicar prórroga. \\
 			\addlinespace
-			R01.5 & ProrrogasRestantes & Número de prórrogas disponibles. & Número entero & No & No & Valor inicial: 3. Se decrementa con cada prórroga. \\
+			R01.5 & ProrrogasRestantes & Número de prórrogas disponibles. & Número entero & No & No & Valor inicial configurable (3 por defecto). Se decrementa con cada prórroga. \\
+			\bottomrule
+		\end{tabularx}
+	\end{table}
+	
+	\subsubsection{Relación: SUBDIVIDIR}
+	\begin{itemize}
+		\item\textbf{Definición:} Relación reflexiva que vincula una materia con la materia superior de la que depende, formando la jerarquía de materias.
+		\item\textbf{Reglas:} Una materia puede tener, como máximo, una materia superior y varias materias dependientes. No se admiten ciclos.
+	\end{itemize}
+	
+	\begin{table}[H]
+		\centering
+		\caption{Entidades participantes en la relación SUBDIVIDIR.}
+		\label{tab:rel_subdividir}
+		\small
+		\begin{tabularx}{\textwidth}{X l c c}
+			\toprule
+			\textbf{ID} & \textbf{Nombre Entidad} & \textbf{Participación} & \textbf{Cardinalidad} \\
+			\midrule
+			E05 & MATERIA (superior) & Opcional (0) & Uno (1) \\
+			\addlinespace
+			E05 & MATERIA (dependiente) & Opcional (0) & Muchos (N) \\
+			\bottomrule
+		\end{tabularx}
+	\end{table}
+	
+	\subsubsection{Relación: SUBGENERAR}
+	\begin{itemize}
+		\item\textbf{Definición:} Relación reflexiva que vincula un género con el género superior del que depende, formando la jerarquía de géneros.
+		\item\textbf{Reglas:} Un género puede tener, como máximo, un género superior y varios géneros dependientes. No se admiten ciclos.
+	\end{itemize}
+	
+	\begin{table}[H]
+		\centering
+		\caption{Entidades participantes en la relación SUBGENERAR.}
+		\label{tab:rel_subgenerar}
+		\small
+		\begin{tabularx}{\textwidth}{X l c c}
+			\toprule
+			\textbf{ID} & \textbf{Nombre Entidad} & \textbf{Participación} & \textbf{Cardinalidad} \\
+			\midrule
+			E04 & GÉNERO (superior) & Opcional (0) & Uno (1) \\
+			\addlinespace
+			E04 & GÉNERO (dependiente) & Opcional (0) & Muchos (N) \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}

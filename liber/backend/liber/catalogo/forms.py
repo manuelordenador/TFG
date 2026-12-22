@@ -1,5 +1,5 @@
 from django import forms
-from .models import Obra, Libro, Revista, Periodico, Grabacion, Ejemplar
+from .models import Obra, Libro, Revista, Periodico, Grabacion, Ejemplar, Materia, Genero
 
 class ObraBaseForm(forms.ModelForm):
     """Formulario base para los campos comunes de cualquier obra"""
@@ -23,28 +23,39 @@ class ObraBaseForm(forms.ModelForm):
 
 class LibroForm(ObraBaseForm):
     """Formulario para registrar un Libro"""
+    materia = forms.ModelChoiceField(
+        queryset=Materia.objects.select_related('idSuper__idSuper'),
+        required=False,
+        label='Materia',
+        help_text='Selecciona la materia usando la ruta completa de la clasificación.',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
     class Meta(ObraBaseForm.Meta):
         model = Libro
-        fields = ObraBaseForm.Meta.fields + ['isbn', 'materia', 'submateria', 'coleccion']
+        fields = ObraBaseForm.Meta.fields + ['isbn', 'materia', 'coleccion']
         widgets = {
             **ObraBaseForm.Meta.widgets,
             'isbn': forms.TextInput(attrs={'class': 'form-control'}),
-            'materia': forms.Select(attrs={'class': 'form-select'}),
-            'submateria': forms.Select(attrs={'class': 'form-select'}),
             'coleccion': forms.TextInput(attrs={'class': 'form-control'}),
         }
         labels = {
             **ObraBaseForm.Meta.labels,
             'isbn': 'ISBN',
-            'materia': 'Materia',
-            'submateria': 'Submateria',
             'coleccion': 'Colección',
         }
 
 
 class RevistaForm(ObraBaseForm):
     """Formulario para registrar una Revista"""
-    
+    materia = forms.ModelChoiceField(
+        queryset=Materia.objects.select_related('idSuper__idSuper'),
+        required=False,
+        label='Materia',
+        help_text='Selecciona la materia usando la ruta completa de la clasificación.',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
     class Meta(ObraBaseForm.Meta):
         model = Revista
         fields = ObraBaseForm.Meta.fields + ['issn', 'numero', 'volumen', 'temporada', 'periodicidad', 'materia']
@@ -55,7 +66,6 @@ class RevistaForm(ObraBaseForm):
             'volumen': forms.NumberInput(attrs={'class': 'form-control'}),
             'temporada': forms.TextInput(attrs={'class': 'form-control'}),
             'periodicidad': forms.TextInput(attrs={'class': 'form-control'}),
-            'materia': forms.TextInput(attrs={'class': 'form-control'}),
         }
         labels = {
             **ObraBaseForm.Meta.labels,
@@ -64,7 +74,6 @@ class RevistaForm(ObraBaseForm):
             'volumen': 'Volumen',
             'temporada': 'Temporada',
             'periodicidad': 'Periodicidad',
-            'materia': 'Materia',
         }
 
 
@@ -94,24 +103,28 @@ class PeriodicoForm(ObraBaseForm):
 
 class GrabacionForm(ObraBaseForm):
     """Formulario para registrar una Grabación"""
+    genero = forms.ModelChoiceField(
+        queryset=Genero.objects.select_related('idSuper__idSuper'),
+        required=False,
+        label='Género',
+        help_text='Selecciona el género usando la ruta completa de la clasificación.',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
     class Meta(ObraBaseForm.Meta):
         model = Grabacion
-        fields = ObraBaseForm.Meta.fields + ['ean', 'soporte', 'duracion', 'genero', 'subgenero']
+        fields = ObraBaseForm.Meta.fields + ['ean', 'soporte', 'duracion', 'genero']
         widgets = {
             **ObraBaseForm.Meta.widgets,
             'ean': forms.TextInput(attrs={'class': 'form-control'}),
             'soporte': forms.Select(attrs={'class': 'form-select'}),
             'duracion': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'HH:MM:SS'}),
-            'genero': forms.Select(attrs={'class': 'form-select'}),
-            'subgenero': forms.Select(attrs={'class': 'form-select'}),
         }
         labels = {
             **ObraBaseForm.Meta.labels,
             'ean': 'EAN',
             'soporte': 'Soporte',
             'duracion': 'Duración',
-            'genero': 'Género',
-            'subgenero': 'Subgénero',
         }
         
         def clean(self):

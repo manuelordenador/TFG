@@ -1,11 +1,835 @@
 \chapter{Diseño de la aplicación}
-En este capítulo se describe la aplicación bajo un prisma práctico; mientras que el capítulo de análisis introduce las directivas que se han seguido en cuanto a expectativas de usuario o funcionalidades del sistema, este capítulo las presenta a nivel de diseño, planteando cómo se pueden trasladar las cláusulas propuestas a un plan real. En este capítulo se presenta la arquitectura lógica y física del sistema, expresando su organización y comportamiento. Asimismo, se presentan los tipos de datos planteados en el sistema, exponiendo sus características. Finalmente, se expondrá la interfaz del sistema, su aspecto y funcionalidades.
+\label{chap:diseno}
+
+% Estilos de los diagramas de este capítulo (TikZ)
+\tikzset{
+	caja/.style={draw, rounded corners=2pt, align=center, inner sep=5pt, fill=white, font=\footnotesize},
+	capa/.style={draw=black!50, rounded corners=3pt, fill=black!5},
+	flecha/.style={-{Latex[length=2mm]}},
+	doble/.style={{Latex[length=2mm]}-{Latex[length=2mm]}},
+	dependencia/.style={dashed, -{Latex[length=2mm]}},
+	herencia/.style={-{Triangle[open, length=2.6mm, width=2.8mm]}},
+	composicion/.style={-{Diamond[length=3.2mm, width=2mm]}},
+	etiqueta/.style={font=\scriptsize, align=center},
+	clase/.style={draw, inner sep=0pt, fill=white, font=\scriptsize},
+	participante/.style={draw, fill=black!8, align=center, font=\footnotesize, minimum height=0.8cm, inner sep=3pt},
+	mensaje/.style={-{Latex[length=1.8mm]}, font=\footnotesize},
+	respuesta/.style={dashed, -{Latex[length=1.8mm]}, font=\footnotesize},
+	estado/.style={draw, rounded corners=8pt, align=center, font=\footnotesize, minimum width=3cm, minimum height=1.1cm, fill=black!5}
+}
+% Contenido de una clase: nombre, atributos y operaciones
+\newcommand{\clase}[3]{\begin{tabular}{@{\hspace{3pt}}l@{\hspace{3pt}}}\multicolumn{1}{c}{\rule{0pt}{2.4ex}\textbf{#1}}\\[1pt]\hline\rule{0pt}{2.4ex}#2\\[1pt]\hline\rule{0pt}{2.4ex}#3\\[1pt]\end{tabular}}
+% Tablas del modelo relacional
+\newcommand{\relacion}[3]{\item[] \textbf{#1} (\underline{#2}#3)}
+\newcommand{\foranea}[2]{\\\hspace*{1.5em}{\footnotesize FK: #1 $\rightarrow$ #2}}
+
+En este capítulo se describe la aplicación bajo un prisma práctico: mientras que el capítulo de análisis recoge qué debe hacer el sistema, atendiendo a las expectativas de los usuarios y a los requisitos detectados, este capítulo plantea cómo se trasladan dichas necesidades a una solución técnica concreta.
+
+En primer lugar, se presentan la arquitectura lógica y la arquitectura física del sistema, que expresan su organización interna y su distribución sobre los equipos en los que se ejecuta. A continuación, se detallan su estructura y su comportamiento mediante diagramas de clases, de secuencia y de estados. Después, se explica cómo se ha materializado el modelo de datos, desde el diagrama entidad-relación hasta las tablas de la base de datos. Finalmente, se exponen el diseño de la interfaz de usuario y la relación entre las decisiones tomadas y los requisitos no funcionales.
+
 \section{Arquitectura lógica}
-La arquitectura lógica define la estructura de los diferentes componentes de software y la forma en que interactúan entre sí. 
-El sistema está elaborado en Docker, por lo que hay una capa de abstracción que envuelve unos contenedores
+\label{sec:arquitectura_logica}
+
+La arquitectura lógica define la estructura de los diferentes componentes de \textit{software} y la forma en que interactúan entre sí, con independencia de los equipos en los que se ejecutan. Liber se ha diseñado como una aplicación \textit{web} monolítica y modular: todo el código se despliega como una única unidad, pero se divide internamente en módulos con responsabilidades diferenciadas.
+
+Se ha optado por esta alternativa frente a otras, como separar el \textit{frontend} y el \textit{backend} en dos aplicaciones o dividir el sistema en microservicios, por su sencillez. Las bibliotecas a las que se dirige el proyecto cuentan con pocos medios técnicos, por lo que resulta preferible un sistema que pueda instalarse, mantenerse y comprenderse como un todo. Además, el volumen de usuarios esperado no justifica el coste de comunicar y coordinar varios servicios independientes.
+
+\subsection{Organización en capas}
+
+El sistema se organiza en las cuatro capas que muestra la figura \ref{fig:arquitectura_logica}. Cada capa se apoya en la inmediatamente inferior, lo que permite modificar una de ellas con un impacto reducido sobre el resto.
+
+\begin{figure}[H]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}
+		% capas
+		\draw[capa] (0,0) rectangle (11.4,2.1);
+		\node[anchor=north west, font=\footnotesize\bfseries] at (0.1,2.1) {Capa de presentación};
+		\draw[capa] (0,-5.0) rectangle (11.4,-0.8);
+		\node[anchor=north west, font=\footnotesize\bfseries] at (0.1,-0.8) {Capa de lógica de negocio};
+		\draw[capa] (0,-7.9) rectangle (11.4,-5.8);
+		\node[anchor=north west, font=\footnotesize\bfseries] at (0.1,-5.8) {Capa de acceso a datos};
+		\draw[capa] (0,-10.5) rectangle (11.4,-8.7);
+		\node[anchor=north west, font=\footnotesize\bfseries] at (0.1,-8.7) {Capa de datos};
+		% presentación
+		\node[caja, minimum width=3.2cm] at (2.0,0.75) {Plantillas HTML\\de Django};
+		\node[caja, minimum width=3.2cm] at (5.7,0.75) {Estilos\\(Bootstrap y CSS)};
+		\node[caja, minimum width=3.2cm] at (9.4,0.75) {JavaScript\\(buscadores, tema)};
+		% lógica
+		\node[caja, minimum width=3.2cm] at (2.0,-2.1) {\textit{Middleware}\\(sesión, CSRF)};
+		\node[caja, minimum width=3.2cm] at (5.7,-2.1) {Enrutador\\de URL};
+		\node[caja, minimum width=3.2cm] at (9.4,-2.1) {Decoradores\\de permisos};
+		\node[caja, minimum width=3.2cm] at (2.0,-3.9) {Vistas};
+		\node[caja, minimum width=3.2cm] at (5.7,-3.9) {Formularios};
+		\node[caja, minimum width=3.2cm] at (9.4,-3.9) {Política de\\préstamos};
+		% acceso a datos
+		\node[caja, minimum width=3.2cm] at (2.0,-7.1) {Modelos};
+		\node[caja, minimum width=3.2cm] at (5.7,-7.1) {ORM de Django};
+		\node[caja, minimum width=3.2cm] at (9.4,-7.1) {Migraciones};
+		% datos
+		\node[caja, minimum width=6.9cm] at (5.7,-9.8) {PostgreSQL};
+		% flujo
+		\draw[doble] (5.7,0) -- (5.7,-0.8);
+		\draw[doble] (5.7,-5.0) -- (5.7,-5.8);
+		\draw[doble] (5.7,-7.9) -- (5.7,-8.7);
+		% externos
+		\node[caja, dashed, minimum width=2.7cm] (cdn) at (13.8,1.05) {CDN\\(Bootstrap,\\Font Awesome)};
+		\node[caja, dashed, minimum width=2.7cm] (smtp) at (13.8,-2.9) {Servidor de\\correo SMTP};
+		\node[caja, dashed, minimum width=2.7cm] (tarea) at (13.8,-6.85) {Tarea\\programada};
+		\draw[dependencia] (11.4,1.05) -- (cdn);
+		\draw[dependencia] (11.4,-2.9) -- (smtp);
+		\draw[dependencia] (tarea) -- (11.4,-6.85);
+	\end{tikzpicture}}
+	\caption{Arquitectura lógica de Liber.}
+	\label{fig:arquitectura_logica}
+\end{figure}
+
+\begin{itemize}
+	\item \textbf{Capa de presentación:} contiene los elementos con los que interactúa el usuario. Las páginas se generan en el servidor a partir de plantillas HTML y se complementan con Bootstrap para el diseño adaptable y con pequeños \textit{scripts} de JavaScript para las partes dinámicas, como los buscadores con autocompletado o el cambio de tema.
+	\item \textbf{Capa de lógica de negocio:} recibe las peticiones, comprueba la identidad y los permisos del usuario, valida los datos de entrada y aplica las reglas de la biblioteca. Las vistas coordinan el proceso, los formularios validan los datos y los límites y plazos de los préstamos se concentran en el módulo \texttt{prestamos}.
+	\item \textbf{Capa de acceso a datos:} la componen los modelos, que describen las entidades del dominio y las reglas propias de cada una, y el ORM (\textit{Object-Relational Mapping}) de Django, que traduce las operaciones sobre esos modelos a consultas SQL. Las migraciones registran la evolución del esquema.
+	\item \textbf{Capa de datos:} corresponde al sistema gestor de bases de datos PostgreSQL, que almacena la información y garantiza su integridad.
+\end{itemize}
+
+Al margen de estas capas, el sistema se relaciona con tres elementos adicionales: un servidor de correo externo, empleado para la recuperación de contraseñas; las redes de distribución de contenido (CDN) desde las que el navegador descarga Bootstrap y los iconos; y la tarea programada que depura los préstamos finalizados, que accede directamente a los modelos sin intervención de la interfaz.
+
+\subsection{Patrón Modelo-Vista-Plantilla}
+
+La separación en capas se apoya en el patrón que propone Django, conocido como Modelo-Vista-Plantilla (MVT). Se trata de una interpretación del clásico Modelo-Vista-Controlador (MVC) en la que, según la documentación oficial \parencite{django_faq}, la vista describe qué datos se presentan y la plantilla describe cómo se presentan, mientras que el papel del controlador recae en el propio \textit{framework}. La tabla \ref{tab:mvt} muestra la correspondencia entre ambos patrones y su aplicación en Liber.
+
+\begin{table}[H]
+	\centering
+	\caption{Correspondencia entre los patrones MVC y MVT.}
+	\label{tab:mvt}
+	\small
+	\begin{tabularx}{\textwidth}{l l X}
+		\toprule
+		\textbf{MVC} & \textbf{MVT} & \textbf{Aplicación en Liber} \\
+		\midrule
+		Modelo & Modelo & Clases como \texttt{Obra}, \texttt{Socio} o \texttt{Prestamo}, definidas en el archivo \texttt{models.py} de cada módulo. \\
+		\addlinespace
+		Vista & Plantilla & Archivos HTML del directorio \texttt{templates} de cada módulo, que heredan de una plantilla base común. \\
+		\addlinespace
+		Controlador & Vista y \textit{framework} & Funciones de \texttt{views.py}, que Django ejecuta según las rutas definidas en \texttt{urls.py}. \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\subsection{Módulos del sistema}
+
+Django permite dividir un proyecto en aplicaciones, es decir, en módulos que agrupan los modelos, vistas, plantillas y rutas de una misma área funcional. Liber se compone de los cuatro módulos que se describen en la tabla \ref{tab:modulos}, cuyas dependencias se representan en la figura \ref{fig:modulos}.
+
+\begin{table}[H]
+	\centering
+	\caption{Módulos que componen Liber.}
+	\label{tab:modulos}
+	\small
+	\begin{tabularx}{\textwidth}{l X X}
+		\toprule
+		\textbf{Módulo} & \textbf{Responsabilidad} & \textbf{Modelos} \\
+		\midrule
+		\texttt{liber} & Núcleo del proyecto: configuración, enrutamiento general, página de inicio y comprobación de estado. & -- \\
+		\addlinespace
+		\texttt{gestionUsuarios} & Registro, autenticación, perfiles, gestión de cuentas y control de acceso por roles. & \texttt{Usuario}, \texttt{Socio}, \texttt{Bibliotecario} \\
+		\addlinespace
+		\texttt{catalogo} & Consulta del catálogo y registro de obras, ejemplares y entidades relacionadas. & \texttt{Obra} y sus especializaciones, \texttt{Ejemplar}, \texttt{Autor}, \texttt{Editorial}, \texttt{Productora}, \texttt{Materia}, \texttt{Genero} \\
+		\addlinespace
+		\texttt{prestamos} & Préstamos, devoluciones y prórrogas, junto con las reglas que los rigen y su depuración periódica. & \texttt{Prestamo} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}
+		\node[caja, minimum width=3.6cm, minimum height=1cm] (nucleo) at (0,0) {\texttt{liber}};
+		\node[caja, minimum width=3.6cm, minimum height=1cm] (cat) at (-5.4,-2.4) {\texttt{catalogo}};
+		\node[caja, minimum width=3.6cm, minimum height=1cm] (pre) at (0,-2.4) {\texttt{prestamos}};
+		\node[caja, minimum width=3.6cm, minimum height=1cm] (usu) at (0,-5.2) {\texttt{gestionUsuarios}};
+		\draw[flecha] (nucleo) -| node[etiqueta, pos=0.25, above] {rutas} (cat);
+		\draw[flecha] (nucleo) -- node[etiqueta, right] {rutas} (pre);
+		\draw[flecha] (nucleo.east) -- ++(2.2,0) |- node[etiqueta, pos=0.25, right] {rutas} (usu.east);
+		\draw[flecha] (pre) -- node[etiqueta, above] {\texttt{Ejemplar}} (cat);
+		\draw[flecha] ([xshift=-6mm]pre.south) -- node[etiqueta, left] {\texttt{Socio},\\permisos} ([xshift=-6mm]usu.north);
+		\draw[dependencia] ([xshift=6mm]usu.north) -- node[etiqueta, right] {préstamos\\del perfil} ([xshift=6mm]pre.south);
+		\draw[flecha] (cat) |- node[etiqueta, pos=0.25, left] {permisos} (usu);
+	\end{tikzpicture}
+	\caption{Dependencias entre los módulos del sistema.}
+	\label{fig:modulos}
+\end{figure}
+
+El módulo \texttt{prestamos} se apoya en los otros dos módulos funcionales, puesto que un préstamo vincula a un socio con un ejemplar. Existe, además, una dependencia en sentido contrario, representada con trazo discontinuo: el perfil de un socio muestra sus préstamos activos y el cálculo de la penalización necesita conocer la duración configurada. Para evitar una importación circular entre ambos módulos, esta dependencia se resuelve en el momento de ejecutar la función correspondiente y no al cargar el módulo.
+
+\subsection{Ciclo de vida de una petición}
+
+Para comprender cómo colaboran los elementos anteriores, se describe el recorrido que sigue una petición desde que el usuario realiza una acción hasta que recibe la respuesta:
+
+\begin{enumerate}
+	\item El navegador envía una petición HTTP al servidor, acompañada de la \textit{cookie} de sesión si el usuario se ha autenticado.
+	\item La petición atraviesa la cadena de \textit{middleware}, que recupera la sesión, identifica al usuario y comprueba el \textit{token} de protección frente a ataques CSRF (\textit{Cross-Site Request Forgery}) en los envíos de formularios.
+	\item El enrutador compara la URL con las rutas definidas en cada módulo y selecciona la vista que debe atenderla.
+	\item Los decoradores asociados a la vista verifican que el usuario tiene el rol necesario. De no ser así, la petición se rechaza sin llegar a ejecutar la vista.
+	\item La vista valida los datos recibidos, aplica las reglas de negocio y consulta o modifica los modelos a través del ORM.
+	\item La vista devuelve una plantilla con los datos ya incorporados, una redirección a otra página o, en el caso de los buscadores, un documento JSON. La respuesta vuelve a atravesar el \textit{middleware} en sentido inverso antes de llegar al navegador.
+\end{enumerate}
+
+Los formularios que modifican datos terminan en una redirección cuando la operación finaliza correctamente, técnica conocida como \textit{Post/Redirect/Get}. De este modo, se evita que el usuario repita la operación involuntariamente al recargar la página, por ejemplo añadiendo dos veces un mismo ejemplar.
+
+\subsection{Control de acceso}
+\label{sec:control_acceso}
+
+El control de acceso se basa en el atributo \texttt{tipo} del usuario, que determina si se trata de un socio, un bibliotecario o un administrador. Se ha preferido este mecanismo al sistema de grupos y permisos de Django porque los roles del dominio son pocos, fijos y excluyentes, por lo que un único campo resulta suficiente y más fácil de comprender.
+
+La comprobación se realiza mediante decoradores, es decir, funciones que envuelven a una vista y se ejecutan antes que ella. La tabla \ref{tab:decoradores} recoge los que se emplean. El decorador destinado a los bibliotecarios admite también a los administradores, lo que traslada al código la jerarquía de actores establecida en el análisis.
+
+\begin{table}[H]
+	\centering
+	\caption{Decoradores empleados en el control de acceso.}
+	\label{tab:decoradores}
+	\small
+	\begin{tabularx}{\textwidth}{l X X}
+		\toprule
+		\textbf{Decorador} & \textbf{Usuarios admitidos} & \textbf{Comportamiento en caso contrario} \\
+		\midrule
+		\texttt{login\_required} & Cualquier usuario autenticado & Redirige al inicio de sesión. \\
+		\addlinespace
+		\texttt{socio\_required} & Socios & Acceso denegado (código HTTP 403). \\
+		\addlinespace
+		\texttt{bibliotecario\_required} & Bibliotecarios y administradores & Acceso denegado (código HTTP 403). \\
+		\addlinespace
+		\texttt{admin\_required} & Administradores & Acceso denegado (código HTTP 403). \\
+		\addlinespace
+		\texttt{solo\_invitados} & Usuarios no autenticados & Redirige a la página de inicio. \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Algunas restricciones no dependen solo del rol, sino también del registro al que se accede. Así, un socio únicamente puede prorrogar sus propios préstamos, un bibliotecario solo puede modificar o eliminar cuentas de socios y ningún usuario puede eliminar su propia cuenta desde la gestión de usuarios. Estas comprobaciones se realizan dentro de la vista, una vez recuperado el registro. Por su parte, la interfaz oculta las opciones a las que el usuario no tiene acceso, si bien se trata de una medida de usabilidad: la protección efectiva reside siempre en el servidor.
+
 \section{Arquitectura física}
-\section{Diagrama de clases, secuencia}
+\label{sec:arquitectura_fisica}
+
+La arquitectura física especifica cómo se distribuyen los componentes de \textit{software} sobre los equipos y las redes que los sustentan. En Liber, esta distribución se define mediante contenedores Docker orquestados con Docker Compose. Docker introduce una capa de abstracción entre la aplicación y el equipo anfitrión, de modo que los servicios se ejecutan de la misma forma con independencia del sistema operativo o de las dependencias instaladas en él.
+
+Se han definido dos entornos: uno de producción, en el que la aplicación se ofrece a los usuarios finales, y otro de desarrollo, orientado a la programación y las pruebas.
+
+\subsection{Entorno de producción}
+
+El entorno de producción se ha desplegado sobre una Raspberry Pi 3B+, un ordenador de placa única de bajo coste y arquitectura ARM64. Esta elección responde al perfil de las bibliotecas a las que se dirige el proyecto y sirve para demostrar que el sistema no exige una gran inversión en equipos. La figura \ref{fig:arquitectura_fisica} muestra la disposición de los componentes.
+
+\begin{figure}[H]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}
+		% anfitrión y red
+		\draw[capa] (-0.2,-9.5) rectangle (15.6,0);
+		\node[anchor=north west, font=\footnotesize\bfseries] at (-0.1,-0.05) {Raspberry Pi 3B+ con Docker};
+		\draw[dashed, rounded corners=3pt, fill=white] (0.2,-6.4) rectangle (15.2,-0.8);
+		\node[anchor=north east, font=\footnotesize] at (15.1,-0.85) {Red interna \texttt{net}};
+		% servicios
+		\node[caja, minimum width=2.9cm, minimum height=1.2cm] (nginx) at (2.5,-2.6) {\texttt{nginx}\\\textit{proxy} inverso};
+		\node[caja, minimum width=2.9cm, minimum height=1.2cm] (web) at (7.8,-2.6) {\texttt{web}\\Gunicorn y Django};
+		\node[caja, minimum width=2.9cm, minimum height=1.2cm] (db) at (13.1,-2.6) {\texttt{db}\\PostgreSQL 16};
+		\node[caja, minimum width=2.9cm, minimum height=1.2cm] (certbot) at (2.5,-5.4) {\texttt{certbot}\\certificados};
+		\node[caja, minimum width=2.9cm, minimum height=1.2cm] (cron) at (10.0,-5.4) {\texttt{cron}\\Supercronic};
+		% volúmenes
+		\node[caja, fill=black!12, minimum width=2.9cm] (vcert) at (2.5,-8.2) {Volumen\\\texttt{certbot\_certs}};
+		\node[caja, fill=black!12, minimum width=3.4cm] (vest) at (7.0,-8.2) {Volúmenes\\\texttt{static} y \texttt{media}};
+		\node[caja, fill=black!12, minimum width=2.9cm] (vdb) at (13.1,-8.2) {Volumen\\\texttt{pgdata\_prod}};
+		% externos
+		\node[caja, minimum width=3.2cm] (nav) at (2.5,1.8) {Navegador del usuario};
+		\node[caja, dashed, minimum width=2.8cm] (smtp) at (7.8,1.8) {Servidor SMTP};
+		\node[caja, dashed, minimum width=2.9cm] (le) at (2.5,-10.8) {Let’s Encrypt\\y DuckDNS};
+		% conexiones
+		\draw[doble] (nav) -- node[etiqueta, right, pos=0.28] {HTTPS (443)\\HTTP (80)} (nginx);
+		\draw[doble] (nginx) -- node[etiqueta, above] {HTTP (8000)} (web);
+		\draw[doble] (web) -- node[etiqueta, above] {SQL (5432)} (db);
+		\draw[flecha] (web) -- node[etiqueta, right, pos=0.72] {correo (587)} (smtp);
+		\draw[doble] (cron) -| node[etiqueta, pos=0.75, left] {SQL\\(5432)} ([xshift=-5mm]db.south);
+		\draw[flecha] (certbot) -- (vcert);
+		\draw[doble] (certbot.east) -- (4.4,-5.4) |- (le.east);
+		\draw[dependencia] (vcert.west) -- (0.55,-8.2) |- (nginx.west);
+		\draw[flecha] ([xshift=-8mm]web.south) -- (vest.north);
+		\draw[dependencia] ([xshift=-10mm]vest.north) |- (4.9,-4.1) |- ([yshift=-3mm]nginx.east);
+		\draw[doble] ([xshift=6mm]db.south) -- ([xshift=6mm]vdb.north);
+	\end{tikzpicture}}
+	\caption{Arquitectura física del entorno de producción. Las líneas discontinuas que parten de los volúmenes indican acceso de solo lectura.}
+	\label{fig:arquitectura_fisica}
+\end{figure}
+
+Cada servicio se ejecuta en su propio contenedor y tiene una única responsabilidad:
+
+\begin{itemize}
+	\item \textbf{nginx:} es el único servicio accesible desde el exterior. Actúa como \textit{proxy} inverso: cifra las comunicaciones mediante HTTPS, redirige a este protocolo las peticiones HTTP, sirve directamente los archivos estáticos y reenvía el resto de las peticiones a la aplicación.
+	\item \textbf{web:} contiene la aplicación Django, ejecutada por el servidor Gunicorn con tres procesos de trabajo. Al arrancar, espera a que la base de datos esté disponible, reúne los archivos estáticos y aplica las migraciones pendientes.
+	\item \textbf{db:} ejecuta PostgreSQL. Solo admite conexiones procedentes de la red interna, ya que no publica ningún puerto en el equipo anfitrión.
+	\item \textbf{cron:} utiliza la misma imagen que el servicio \texttt{web}, pero ejecuta Supercronic, un planificador de tareas pensado para contenedores. Cada lunes a las 7:00 lanza la depuración de los préstamos finalizados.
+	\item \textbf{certbot:} obtiene de Let’s Encrypt el certificado del dominio configurado y finaliza. La titularidad del dominio se acredita mediante un registro DNS en DuckDNS, por lo que no es necesario que el servidor sea accesible previamente. Cada vez que se ejecuta, comprueba la vigencia del certificado y lo renueva únicamente si está próximo a caducar.
+\end{itemize}
+
+La comunicación entre contenedores se realiza a través de una red interna en la que cada servicio se localiza por su nombre, gracias a la resolución de nombres que incorpora Docker Compose \parencite{docker_networking}. Para que el sistema sea accesible desde Internet, el \textit{router} de la red en la que se ubique el equipo debe redirigir hacia él los puertos 80 y 443.
+
+El orden de arranque también forma parte del diseño. Los servicios \texttt{web} y \texttt{cron} no se inician hasta que la base de datos supera una comprobación de estado, y \texttt{nginx} espera a que \texttt{certbot} termine correctamente, puesto que necesita el certificado para atender conexiones HTTPS.
+
+\subsection{Entorno de desarrollo}
+
+El entorno de desarrollo comparte con el de producción la base de datos y la lógica de la aplicación, pero prescinde de los elementos orientados a la publicación en Internet y añade herramientas de trabajo. La tabla \ref{tab:entornos} resume las diferencias entre ambos.
+
+\begin{table}[H]
+	\centering
+	\caption{Comparativa entre los entornos de desarrollo y producción.}
+	\label{tab:entornos}
+	\small
+	\begin{tabularx}{\textwidth}{l X X}
+		\toprule
+		\textbf{Aspecto} & \textbf{Desarrollo} & \textbf{Producción} \\
+		\midrule
+		Servicios & \texttt{web}, \texttt{db}, \texttt{cron}, \texttt{pgadmin} & \texttt{web}, \texttt{db}, \texttt{cron}, \texttt{nginx}, \texttt{certbot} \\
+		\addlinespace
+		Servidor de aplicación & Servidor de desarrollo de Django, con recarga automática & Gunicorn, con tres procesos de trabajo \\
+		\addlinespace
+		Código fuente & Montado desde el equipo anfitrión & Copiado en la imagen al construirla \\
+		\addlinespace
+		Imagen & De una sola etapa & De dos etapas, con un usuario sin privilegios \\
+		\addlinespace
+		Puertos publicados & 8000 (aplicación), 5432 (base de datos) y 5050 (pgAdmin) & 80 y 443 (nginx) \\
+		\addlinespace
+		Protocolo & HTTP & HTTPS \\
+		\addlinespace
+		Archivo de entorno & \texttt{.env} & \texttt{.env.prod} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+La construcción de la imagen de producción en dos etapas permite compilar las dependencias en una imagen temporal y trasladar a la definitiva únicamente el resultado. Así se obtiene una imagen más ligera y con menos programas instalados, lo que reduce tanto el espacio ocupado en la Raspberry Pi como la superficie expuesta a posibles ataques.
+
+\subsection{Persistencia y configuración}
+
+Los contenedores son desechables: pueden eliminarse y volver a crearse sin afectar al sistema. Por ello, toda la información que debe conservarse se almacena en volúmenes gestionados por Docker, en concreto los datos de PostgreSQL, los certificados y los archivos estáticos y multimedia. Los volúmenes a los que accede \texttt{nginx} se montan en modo de solo lectura.
+
+La configuración se suministra mediante variables de entorno, lo que permite utilizar el mismo código en cualquier instalación. Estas variables incluyen las credenciales, el dominio y la política de préstamos de cada biblioteca, es decir, los plazos, límites, prórrogas y penalizaciones. El repositorio incluye una plantilla con valores de ejemplo, mientras que los archivos con valores reales quedan excluidos del control de versiones.
+
+\section{Diagramas de clases, secuencia y estados}
+\label{sec:diagramas_diseno}
+
+Una vez expuesta la organización general del sistema, en esta sección se detallan su estructura y su comportamiento mediante tres tipos de diagramas \textit{UML}: el diagrama de clases, que describe los elementos del dominio y sus relaciones; los diagramas de secuencia, que muestran cómo colaboran los componentes en las operaciones más relevantes; y un diagrama de estados, que representa la evolución de la penalización de un socio.
+
+\subsection{Diagrama de clases}
+
+El diagrama de clases se ha dividido en dos partes para facilitar su lectura. En ambas se muestran los atributos y operaciones más significativos, omitiendo los identificadores y los elementos que Django genera de forma automática.
+
+La figura \ref{fig:clases_catalogo} recoge las clases del catálogo. La clase \texttt{Obra} reúne los atributos comunes a cualquier título y de ella heredan \texttt{Libro}, \texttt{Revista}, \texttt{Grabacion} y \texttt{Periodico}. Por su parte, \texttt{Categoria} es una clase abstracta que define la jerarquía de clasificación, compartida por \texttt{Materia} y \texttt{Genero}.
+
+\begin{figure}[H]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}
+		\node[clase] (autor) at (0.4,0) {\clase{Autor}{nombre: Texto\\apellidos: Texto}{}};
+		\node[clase] (obra) at (7.25,0) {\clase{Obra}{titulo: Texto\\signatura: Texto\\fechaPublicacion: Fecha\\tipo: TipoObra}{puede\_prestarse()\\get\_autores\_display()}};
+		\node[clase] (ejemplar) at (14.2,0) {\clase{Ejemplar}{reservado: Booleano\\/estado: Texto\\/prestamo\_activo: Prestamo}{}};
+		\node[clase] (libro) at (0.4,-5.2) {\clase{Libro}{isbn: Texto\\coleccion: Texto}{}};
+		\node[clase] (revista) at (4.9,-5.2) {\clase{Revista}{issn: Texto\\numero: Entero\\volumen: Entero\\temporada: Texto\\periodicidad: Texto}{}};
+		\node[clase] (grab) at (9.6,-5.2) {\clase{Grabacion}{ean: Texto\\soporte: Soporte\\duracion: Tiempo}{}};
+		\node[clase] (per) at (14.2,-5.2) {\clase{Periodico}{issn: Texto\\numero: Entero\\edicion: Texto\\periodicidad: Texto\\director: Texto}{}};
+		\node[clase] (edit) at (0.4,-9.2) {\clase{Editorial}{nombre: Texto}{}};
+		\node[clase] (mat) at (4.9,-9.2) {\clase{Materia}{}{}};
+		\node[clase] (gen) at (9.6,-9.2) {\clase{Genero}{}{}};
+		\node[clase] (prod) at (14.2,-9.2) {\clase{Productora}{nombre: Texto}{}};
+		\node[clase] (categ) at (7.25,-12.4) {\clase{\textit{Categoria}}{nombre: Texto\\/ruta: Texto}{clean()}};
+		% asociaciones
+		\draw (autor) -- node[etiqueta, above, pos=0.12] {1..*} node[etiqueta, above, pos=0.88] {*} node[etiqueta, above] {crea} (obra);
+		\draw[composicion] (ejemplar) -- node[etiqueta, above, pos=0.1] {*} node[etiqueta, above, pos=0.82] {1} (obra);
+		\draw (libro) -- node[etiqueta, left, pos=0.15] {*} node[etiqueta, left, pos=0.85] {1} (edit);
+		\draw (libro) -- node[etiqueta, above right, pos=0.1] {*} node[etiqueta, left=1mm, pos=0.9] {0..1} (mat);
+		\draw (revista) -- node[etiqueta, right, pos=0.15] {*} node[etiqueta, right, pos=0.85] {0..1} (mat);
+		\draw (grab) -- node[etiqueta, left, pos=0.12] {*} node[etiqueta, left, pos=0.88] {0..1} (gen);
+		\draw (grab) -- node[etiqueta, above right, pos=0.1] {*} node[etiqueta, left=1mm, pos=0.92] {0..1} (prod);
+		% herencia
+		\draw[herencia] (7.25,-3) -- (obra);
+		\draw (libro) |- (7.25,-3);
+		\draw (revista) |- (7.25,-3);
+		\draw (grab) |- (7.25,-3);
+		\draw (per) |- (7.25,-3);
+		\draw[herencia] (7.25,-10.6) -- (categ);
+		\draw (mat) |- (7.25,-10.6);
+		\draw (gen) |- (7.25,-10.6);
+		% reflexiva
+		\draw (categ.east) -- node[etiqueta, above, pos=0.5] {0..1} ++(1.3,0) -- ++(0,-1.5) -| node[etiqueta, pos=0.25, below] {idSuper} node[etiqueta, pos=0.85, left] {*} (categ.south);
+	\end{tikzpicture}}
+	\caption{Diagrama de clases del catálogo. La barra inclinada indica los atributos derivados y la cursiva, las clases abstractas.}
+	\label{fig:clases_catalogo}
+\end{figure}
+
+La figura \ref{fig:clases_prestamos} muestra las clases relativas a los usuarios y los préstamos. \texttt{Usuario} amplía la clase \texttt{AbstractUser} de Django, de la que obtiene la gestión de credenciales, mientras que \texttt{Socio} y \texttt{Bibliotecario} añaden los datos propios de cada perfil mediante una asociación uno a uno. El administrador no requiere una clase propia, al no contar con atributos adicionales.
+
+\begin{figure}[H]
+	\centering
+	\resizebox{0.95\textwidth}{!}{%
+	\begin{tikzpicture}
+		\node[clase] (abs) at (0,3.6) {\clase{\textit{AbstractUser} (Django)}{username: Texto\\first\_name, last\_name: Texto\\email: Texto\\password: Texto}{}};
+		\node[clase] (usu) at (0,0) {\clase{Usuario}{tipo: TipoUsuario\\telefono: Texto\\genero: Genero}{}};
+		\node[clase] (bib) at (-5.6,0) {\clase{Bibliotecario}{numEmpleado: Texto\\turno: Turno}{}};
+		\node[clase] (soc) at (0,-4.6) {\clase{Socio}{numSocio: Entero\\estado\_penalizacion: Estado\\fechaPenalizacion: Fecha\\fechaBaja: Fecha\\/numCaducados: Entero\\/esta\_penalizado: Booleano}{}};
+		\node[clase] (pre) at (6.6,-4.6) {\clase{Prestamo}{fechaInicio: Fecha\\fechaFin: Fecha\\fechaDevolucion: Fecha\\fechaProrroga: Fecha\\prorrogasRestantes: Entero\\/esta\_vencido: Booleano}{aplicar\_prorroga()}};
+		\node[clase] (eje) at (6.6,0) {\clase{Ejemplar}{reservado: Booleano\\/estado: Texto}{}};
+		\draw[herencia] (usu) -- (abs);
+		\draw (usu) -- node[etiqueta, above, pos=0.15] {1} node[etiqueta, above, pos=0.82] {0..1} (bib);
+		\draw (usu) -- node[etiqueta, right, pos=0.12] {1} node[etiqueta, right, pos=0.85] {0..1} (soc);
+		\draw (soc) -- node[etiqueta, above, pos=0.12] {1} node[etiqueta, above, pos=0.88] {*} node[etiqueta, above] {solicita} (pre);
+		\draw (eje) -- node[etiqueta, right, pos=0.12] {1} node[etiqueta, right, pos=0.88] {*} (pre);
+	\end{tikzpicture}}
+	\caption{Diagrama de clases de usuarios y préstamos.}
+	\label{fig:clases_prestamos}
+\end{figure}
+
+La asociación entre \texttt{Socio} y \texttt{Ejemplar} se ha convertido en una clase, \texttt{Prestamo}, ya que posee atributos y comportamiento propios. El estado de un ejemplar, el vencimiento de un préstamo y el número de préstamos caducados de un socio son atributos derivados: se calculan en el momento en que se consultan y no se almacenan, lo que impide que queden desactualizados.
+
+\subsection{Diagramas de secuencia}
+
+Los diagramas de secuencia representan el intercambio de mensajes entre los componentes del sistema a lo largo del tiempo. Se han seleccionado tres operaciones representativas: el inicio de sesión, por afectar a todos los usuarios registrados, y el préstamo y la devolución de un ejemplar, por concentrar las principales reglas de negocio.
+
+\subsubsection{Inicio de sesión}
+
+La figura \ref{fig:secuencia_login} describe el inicio de sesión. La verificación de las credenciales se delega en el sistema de autenticación de Django, que compara el resumen criptográfico (\textit{hash}) de la contraseña introducida con el almacenado, de modo que la contraseña original nunca se guarda. Si la comprobación es correcta, se crea una sesión en la base de datos y el navegador recibe una \textit{cookie} con su identificador, que caduca al cabo de una hora. Si no lo es, se vuelve a mostrar el formulario con un mensaje de error.
+
+\begin{figure}[htbp]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}
+		\foreach \x/\n in {0/{Usuario}, 4/{Navegador}, 8.4/{Vista\\\texttt{login\_view}}, 12.4/{\texttt{LoginForm}}, 16.4/{Base de datos}} {
+			\draw[dashed, black!50] (\x,-0.4) -- (\x,-11);
+			\node[participante, minimum width=2.4cm] at (\x,0) {\n};
+		}
+		\draw[mensaje] (0,-1.1) -- node[above] {introduce credenciales} (4,-1.1);
+		\draw[mensaje] (4,-1.8) -- node[above] {POST /usuarios/login/} (8.4,-1.8);
+		\draw[mensaje] (8.4,-2.5) -- node[above] {is\_valid()} (12.4,-2.5);
+		\draw[mensaje] (12.4,-3.2) -- node[above] {busca el usuario} (16.4,-3.2);
+		\draw[respuesta] (16.4,-3.9) -- node[above] {usuario y \textit{hash}} (12.4,-3.9);
+		\draw[mensaje] (12.4,-4.4) -- ++(0.9,0) -- ++(0,-0.45) -- (12.4,-4.85);
+		\node[font=\footnotesize, anchor=west] at (13.35,-4.62) {compara el \textit{hash}};
+		\draw[respuesta] (12.4,-5.4) -- node[above] {resultado} (8.4,-5.4);
+		% alternativa
+		\draw (-1.3,-5.9) rectangle (17.8,-10.7);
+		\draw[fill=black!8] (-1.3,-5.9) rectangle (-0.4,-6.4);
+		\node[font=\scriptsize\bfseries] at (-0.85,-6.15) {alt};
+		\node[font=\footnotesize, anchor=west] at (0.1,-6.15) {[credenciales válidas]};
+		\draw[mensaje] (8.4,-6.9) -- node[above, pos=0.25] {login(): crea la sesión} (16.4,-6.9);
+		\draw[respuesta] (8.4,-7.6) -- node[above] {302 y \textit{cookie} de sesión} (4,-7.6);
+		\draw[respuesta] (4,-8.3) -- node[above] {página de inicio} (0,-8.3);
+		\draw[dashed] (-1.3,-8.7) -- (17.8,-8.7);
+		\node[font=\footnotesize, anchor=west] at (0.1,-8.95) {[credenciales no válidas]};
+		\draw[respuesta] (8.4,-9.6) -- node[above] {formulario con error} (4,-9.6);
+		\draw[respuesta] (4,-10.3) -- node[above] {mensaje de error} (0,-10.3);
+	\end{tikzpicture}}
+	\caption{Diagrama de secuencia del inicio de sesión.}
+	\label{fig:secuencia_login}
+\end{figure}
+
+\subsubsection{Préstamo de un ejemplar}
+
+El préstamo, representado en la figura \ref{fig:secuencia_prestamo}, parte de la ficha de una obra, en la que el bibliotecario selecciona un ejemplar disponible. El diagrama muestra el caso en el que se cumplen todas las condiciones.
+
+\begin{figure}[htbp]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}
+		\foreach \x/\n in {0/{Bibliotecario}, 4.4/{Vista\\\texttt{prestar\_ejemplar}}, 8.8/{\texttt{Ejemplar}\\y \texttt{Obra}}, 12.2/{\texttt{Socio}}, 15.4/{\texttt{Prestamo}}, 18.8/{Base de datos}} {
+			\draw[dashed, black!50] (\x,-0.4) -- (\x,-13.2);
+			\node[participante, minimum width=2.4cm] at (\x,0) {\n};
+		}
+		\draw[mensaje] (0,-1.1) -- node[above] {selecciona el ejemplar} (4.4,-1.1);
+		\draw[mensaje] (4.4,-1.8) -- node[above] {puede\_prestarse()} (8.8,-1.8);
+		\draw[respuesta] (8.8,-2.4) -- node[above] {sí} (4.4,-2.4);
+		\draw[mensaje] (4.4,-3.1) -- node[above] {estado} (8.8,-3.1);
+		\draw[mensaje] (8.8,-3.7) -- node[above, pos=0.15] {¿préstamo activo?} (18.8,-3.7);
+		\draw[respuesta] (8.8,-4.3) -- node[above] {DISPONIBLE} (4.4,-4.3);
+		\draw[respuesta] (4.4,-4.9) -- node[above] {formulario} (0,-4.9);
+		\draw[mensaje] (0,-5.7) -- node[above] {busca al socio} (4.4,-5.7);
+		\draw[respuesta] (4.4,-6.3) -- node[above] {coincidencias (JSON)} (0,-6.3);
+		\draw[mensaje] (0,-7.1) -- node[above] {confirma (POST)} (4.4,-7.1);
+		\draw[mensaje] (4.4,-7.8) -- node[above, pos=0.28] {esta\_penalizado} (12.2,-7.8);
+		\draw[mensaje] (12.2,-8.4) -- node[above, pos=0.23] {cuenta vencidos} (18.8,-8.4);
+		\draw[respuesta] (12.2,-9.0) -- node[above, pos=0.72] {no} (4.4,-9.0);
+		\draw[mensaje] (4.4,-9.8) -- node[above, pos=0.15] {comprobar\_limite()} (18.8,-9.8);
+		\draw[respuesta] (18.8,-10.4) -- node[above, pos=0.85] {por debajo del límite} (4.4,-10.4);
+		\draw[mensaje] (4.4,-11.2) -- node[above, pos=0.2] {crea el préstamo} (15.4,-11.2);
+		\draw[mensaje] (15.4,-11.8) -- node[above] {guarda} (18.8,-11.8);
+		\draw[respuesta] (4.4,-12.6) -- node[above] {ficha y confirmación} (0,-12.6);
+	\end{tikzpicture}}
+	\caption{Diagrama de secuencia del préstamo de un ejemplar.}
+	\label{fig:secuencia_prestamo}
+\end{figure}
+
+Antes de registrar el préstamo, se realizan las siguientes comprobaciones en orden. Si alguna no se cumple, el proceso se interrumpe y se informa del motivo:
+
+\begin{enumerate}
+	\item La obra admite préstamo: se descartan los periódicos y las revistas publicadas hace menos de 30 días.
+	\item El ejemplar no tiene ningún préstamo activo.
+	\item El socio seleccionado existe y no está penalizado.
+	\item El socio no ha alcanzado el límite de préstamos activos para ese tipo de obra.
+\end{enumerate}
+
+Las dos primeras se evalúan tanto al mostrar el formulario como al confirmarlo. De esta forma, se detecta si el ejemplar ha dejado de estar disponible mientras el bibliotecario buscaba al socio.
+
+\subsubsection{Devolución de un ejemplar}
+
+La figura \ref{fig:secuencia_devolucion} muestra la devolución. Tras registrar la fecha, el sistema comprueba si esta supera el plazo previsto y, en tal caso, determina la penalización en función de si al socio le quedan otros préstamos vencidos.
+
+\begin{figure}[htbp]
+	\centering
+	\resizebox{\textwidth}{!}{%
+	\begin{tikzpicture}
+		\foreach \x/\n in {0/{Bibliotecario}, 5/{Vista\\\texttt{devolver\_ejemplar}}, 9.8/{\texttt{Prestamo}}, 13.6/{\texttt{Socio}}, 17.4/{Base de datos}} {
+			\draw[dashed, black!50] (\x,-0.4) -- (\x,-10.9);
+			\node[participante, minimum width=2.4cm] at (\x,0) {\n};
+		}
+		\draw[mensaje] (0,-1.1) -- node[above] {confirma devolución (POST)} (5,-1.1);
+		\draw[mensaje] (5,-1.8) -- node[above] {fechaDevolucion = hoy} (9.8,-1.8);
+		\draw[mensaje] (9.8,-2.4) -- node[above, pos=0.25] {guarda} (17.4,-2.4);
+		% opcional
+		\draw (3.2,-2.9) rectangle (18.9,-9.4);
+		\draw[fill=black!8] (3.2,-2.9) rectangle (4.1,-3.4);
+		\node[font=\scriptsize\bfseries] at (3.65,-3.15) {opt};
+		\node[font=\footnotesize, anchor=west] at (5.1,-3.15) {[hoy es posterior a fechaFin]};
+		\draw[mensaje] (5,-3.9) -- node[above, pos=0.28] {numCaducados} (13.6,-3.9);
+		\draw[mensaje] (13.6,-4.5) -- node[above] {cuenta vencidos} (17.4,-4.5);
+		\draw[respuesta] (13.6,-5.1) -- node[above, pos=0.72] {total} (5,-5.1);
+		% alternativa
+		\draw (3.6,-5.5) rectangle (18.5,-9.1);
+		\draw[fill=black!8] (3.6,-5.5) rectangle (4.5,-6);
+		\node[font=\scriptsize\bfseries] at (4.05,-5.75) {alt};
+		\node[font=\footnotesize, anchor=west] at (5.1,-5.75) {[total = 0]};
+		\draw[mensaje] (5,-6.5) -- node[above, pos=0.28] {penalización temporal} (13.6,-6.5);
+		\draw[mensaje] (13.6,-7.0) -- node[above] {guarda} (17.4,-7.0);
+		\draw[dashed] (3.6,-7.3) -- (18.5,-7.3);
+		\node[font=\footnotesize, anchor=west] at (5.1,-7.55) {[quedan vencidos]};
+		\draw[mensaje] (5,-8.3) -- node[above, pos=0.28] {penalización indefinida} (13.6,-8.3);
+		\draw[mensaje] (13.6,-8.8) -- node[above] {guarda} (17.4,-8.8);
+		\draw[respuesta] (5,-10.2) -- node[above] {mensaje de confirmación} (0,-10.2);
+	\end{tikzpicture}}
+	\caption{Diagrama de secuencia de la devolución de un ejemplar.}
+	\label{fig:secuencia_devolucion}
+\end{figure}
+
+\subsection{Diagrama de estados de la penalización}
+
+La penalización es el elemento del sistema con un comportamiento más complejo, al depender tanto de las acciones del personal como del paso del tiempo. La figura \ref{fig:estados_penalizacion} representa sus tres estados y los sucesos que provocan el cambio de uno a otro.
+
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}
+		\fill (-6.6,0) circle (2mm);
+		\node[estado] (sin) at (-3.6,0) {Sin castigo};
+		\node[estado] (ind) at (5,0) {Indefinida};
+		\node[estado] (temp) at (0.7,-4.4) {Temporal};
+		\draw[flecha] (-6.4,0) -- (sin);
+		\draw[flecha] (sin) -- node[etiqueta, above] {vence un préstamo\\sin devolver} (ind);
+		\draw[flecha] (ind.south) to[bend left=18] node[etiqueta, right=3mm] {devuelve el último\\préstamo vencido} (temp.east);
+		\draw[flecha] (temp.north) to[bend left=12] node[etiqueta, left=2mm] {vence otro\\préstamo} (ind.south west);
+		\draw[flecha] (temp.west) to[bend left=18] node[etiqueta, left=2mm] {transcurre el plazo\\de castigo} (sin.south);
+		\draw[flecha] (ind.east) -- ++(0.6,0) -- ++(0,1.3) -| node[etiqueta, pos=0.25, above] {devuelve tarde y quedan vencidos} (ind.north);
+	\end{tikzpicture}
+	\caption{Diagrama de estados de la penalización de un socio.}
+	\label{fig:estados_penalizacion}
+\end{figure}
+
+Los cambios que dependen del tiempo no los realiza un proceso en segundo plano, sino que el estado se recalcula cada vez que se consulta, por ejemplo al visitar el perfil del socio o al intentar registrar un préstamo. Esta solución evita depender de una tarea programada para aplicar las penalizaciones y garantiza que el valor sea correcto siempre que se necesita. En consecuencia, si un socio devuelve con retraso su único préstamo vencido sin que su estado se haya consultado entretanto, pasa directamente de no tener castigo a tener uno temporal.
+
 \section{Materialización del modelo de datos}
-Explicar cómo django usa el ORM para materializar los datos, cómo funciona a nivel de procesamiento y presentación de la información; describir cómo se ha transformado el ER a través de django para hacer la propia aplicación final, cómo ha afectado el framework a los datos
+\label{sec:modelo_datos}
+
+En el capítulo de análisis se presentó el diagrama entidad-relación (figura \ref{fig:diagrama_er}) junto con el diccionario de datos, que describen la información de forma conceptual. En esta sección se explica cómo se ha transformado ese modelo en las tablas de PostgreSQL y cómo ha influido en el resultado el uso de Django.
+
+\subsection{Papel del ORM}
+
+El ORM de Django establece una correspondencia entre las clases de Python y las tablas de la base de datos: por lo general, cada modelo equivale a una tabla y cada atributo, a una columna \parencite{django_models}, mientras que cada instancia representa una fila. En lugar de escribir sentencias SQL, el desarrollador define los modelos y opera con objetos. El proceso consta de tres pasos:
+
+\begin{enumerate}
+	\item Se declaran los modelos, con sus atributos, relaciones y restricciones.
+	\item Django compara los modelos con el estado anterior y genera una migración, es decir, un archivo que describe los cambios necesarios en el esquema.
+	\item Al aplicar la migración, el ORM la traduce a sentencias SQL adaptadas al gestor utilizado.
+\end{enumerate}
+
+Las migraciones forman parte del código fuente y se aplican automáticamente al iniciar la aplicación, por lo que cualquier instalación obtiene el mismo esquema sin intervención manual. También se emplean para activar la extensión \texttt{unaccent} de PostgreSQL, que permite que los buscadores con autocompletado localicen autores, editoriales, productoras y socios aunque se omitan las tildes.
+
+En sentido inverso, cuando una vista necesita información, el ORM ejecuta la consulta y devuelve objetos, que la plantilla recorre para componer la página. De este modo, ni las vistas ni las plantillas dependen de la estructura física de las tablas.
+
+Este enfoque aporta, además, protección frente a la inyección de SQL, ya que el ORM separa las consultas de sus parámetros. Como contrapartida, conviene vigilar el número de consultas generadas. Por ello, el listado de obras recupera en la misma consulta los datos específicos y la clasificación de cada una, y los resultados se dividen en páginas.
+
+\subsection{Transformación del modelo entidad-relación}
+
+La tabla \ref{tab:transformacion_er} resume las reglas aplicadas para convertir los elementos del diagrama entidad-relación en modelos de Django y, a partir de estos, en tablas.
+
+\begin{table}[H]
+	\centering
+	\caption{Transformación de los elementos del modelo entidad-relación.}
+	\label{tab:transformacion_er}
+	\small
+	\begin{tabularx}{\textwidth}{X X X}
+		\toprule
+		\textbf{Elemento conceptual} & \textbf{Modelo de Django} & \textbf{Resultado en PostgreSQL} \\
+		\midrule
+		Entidad (por ejemplo, AUTOR) & Clase que hereda de \texttt{Model} & Tabla con clave primaria autoincremental \\
+		\addlinespace
+		Relación 1:N (CONSTITUIR, EDITAR, DISTRIBUIR, PERTENECER, CORRESPONDER) & \texttt{ForeignKey} en el lado N & Clave foránea \\
+		\addlinespace
+		Relación N:M sin atributos (CREAR) & \texttt{ManyToManyField} & Tabla intermedia \\
+		\addlinespace
+		Relación N:M con atributos (PRESTAR) & Clase propia con dos \texttt{ForeignKey} & Tabla con dos claves foráneas \\
+		\addlinespace
+		Relación reflexiva (SUBDIVIDIR, SUBGENERAR) & \texttt{ForeignKey} a la propia clase & Clave foránea a la misma tabla \\
+		\addlinespace
+		Especialización de OBRA & Herencia multitabla & Una tabla por subtipo, que comparte clave primaria con OBRA \\
+		\addlinespace
+		Especialización de USUARIO & \texttt{OneToOneField} & Una tabla por perfil, que comparte clave primaria con USUARIO \\
+		\addlinespace
+		Atributo derivado & Propiedad de la clase & No se almacena \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\subsection{Modelo relacional}
+
+Como resultado de la transformación, se obtiene el modelo relacional que se muestra a continuación. Las claves primarias aparecen subrayadas y las claves foráneas (FK) se indican bajo cada tabla. Se omiten las tablas internas de Django, como las de sesiones o migraciones, y los atributos de USUARIO que el \textit{framework} añade para su gestión interna.
+
+\begin{itemize}
+	\small
+	\setlength{\itemsep}{3pt}
+	\relacion{USUARIO}{id}{, username, password, first\_name, last\_name, email, date\_joined, tipo, telefono, genero}
+	\relacion{SOCIO}{usuario\_id}{, numSocio, estado\_penalizacion, fechaPenalizacion, fechaBaja}
+	\foranea{usuario\_id}{USUARIO (id)}
+	\relacion{BIBLIOTECARIO}{usuario\_id}{, numEmpleado, turno}
+	\foranea{usuario\_id}{USUARIO (id)}
+	\relacion{AUTOR}{idAutor}{, nombre, apellidos}
+	\relacion{EDITORIAL}{identificador}{, nombre}
+	\relacion{PRODUCTORA}{identificador}{, nombre}
+	\relacion{MATERIA}{id}{, nombre, idSuper}
+	\foranea{idSuper}{MATERIA (id)}
+	\relacion{GENERO}{id}{, nombre, idSuper}
+	\foranea{idSuper}{GENERO (id)}
+	\relacion{OBRA}{idObra}{, titulo, signatura, fechaPublicacion, tipo}
+	\relacion{OBRA\_AUTOR}{id}{, obra\_id, autor\_id}
+	\foranea{obra\_id}{OBRA (idObra)}
+	\foranea{autor\_id}{AUTOR (idAutor)}
+	\relacion{LIBRO}{obra\_ptr\_id}{, isbn, coleccion, editorial\_id, materia\_id}
+	\foranea{obra\_ptr\_id}{OBRA (idObra)}
+	\foranea{editorial\_id}{EDITORIAL (identificador)}
+	\foranea{materia\_id}{MATERIA (id)}
+	\relacion{REVISTA}{obra\_ptr\_id}{, issn, numero, volumen, temporada, periodicidad, materia\_id}
+	\foranea{obra\_ptr\_id}{OBRA (idObra)}
+	\foranea{materia\_id}{MATERIA (id)}
+	\relacion{PERIODICO}{obra\_ptr\_id}{, issn, numero, edicion, periodicidad, director}
+	\foranea{obra\_ptr\_id}{OBRA (idObra)}
+	\relacion{GRABACION}{obra\_ptr\_id}{, ean, soporte, duracion, productora\_id, genero\_id}
+	\foranea{obra\_ptr\_id}{OBRA (idObra)}
+	\foranea{productora\_id}{PRODUCTORA (identificador)}
+	\foranea{genero\_id}{GENERO (id)}
+	\relacion{EJEMPLAR}{idEjemplar}{, reservado, obra\_id}
+	\foranea{obra\_id}{OBRA (idObra)}
+	\relacion{PRESTAMO}{id}{, fechaInicio, fechaFin, fechaDevolucion, fechaProrroga, prorrogasRestantes, socio\_id, ejemplar\_id}
+	\foranea{socio\_id}{SOCIO (usuario\_id)}
+	\foranea{ejemplar\_id}{EJEMPLAR (idEjemplar)}
+\end{itemize}
+
+\subsection{Decisiones de diseño}
+
+La transformación no ha sido completamente directa. A continuación, se justifican las decisiones en las que existían varias alternativas o en las que el resultado se aparta del modelo conceptual.
+
+\begin{itemize}
+	\item \textbf{Herencia de las obras:} se ha empleado la herencia multitabla, en la que los atributos comunes residen en la tabla OBRA y los específicos, en la de cada subtipo. La alternativa de reunirlo todo en una tabla habría generado numerosas columnas vacías, y la de repetir los atributos comunes en cada subtipo habría dificultado las búsquedas en el catálogo y la relación con ejemplares y autores. El coste asumido es una unión de tablas adicional al consultar los datos específicos de una obra.
+	\item \textbf{Atributo discriminador:} OBRA conserva el atributo \texttt{tipo}, que se asigna automáticamente al guardar cada subtipo. Aunque podría deducirse de la tabla en la que se encuentra la obra, almacenarlo permite filtrar el catálogo sin consultar las cuatro tablas.
+	\item \textbf{Claves primarias:} el diccionario de datos identifica los libros, las publicaciones seriadas y las grabaciones por su ISBN, ISSN o EAN. Al aplicar la herencia multitabla, la clave primaria pasa a ser la de la obra, y estos códigos se mantienen como valores únicos y obligatorios.
+	\item \textbf{Perfiles de usuario:} SOCIO y BIBLIOTECARIO se han relacionado con USUARIO mediante una asociación uno a uno, en lugar de heredar de él. Así, la autenticación opera sobre un único modelo, como espera Django, y el esquema resultante es equivalente al de la especialización.
+	\item \textbf{Jerarquía de categorías:} las materias y los géneros se relacionan consigo mismos, lo que permite cualquier número de niveles sin modificar el esquema. Ambos comparten comportamiento a través de una clase abstracta, que no genera ninguna tabla. Antes de guardar una categoría, se recorren sus antecesoras para impedir que se formen ciclos.
+	\item \textbf{Estado de los ejemplares:} no se almacena, sino que se obtiene de la existencia de un préstamo sin fecha de devolución. Con ello se evita que el estado y los préstamos puedan contradecirse.
+\end{itemize}
+
+\subsection{Integridad de los datos}
+
+La integridad de la información se protege en varios niveles:
+
+\begin{itemize}
+	\item \textbf{Integridad de entidad:} todas las tablas cuentan con una clave primaria, que no admite valores nulos ni repetidos.
+	\item \textbf{Unicidad:} la signatura, el ISBN, el ISSN, el EAN, el nombre de usuario, el número de socio y el número de empleado son únicos. La unicidad del correo electrónico, en cambio, se comprueba en los formularios. En las materias y los géneros, el nombre no puede repetirse dentro de una misma categoría superior, lo que se garantiza con dos restricciones condicionales: una para las categorías raíz y otra para el resto.
+	\item \textbf{Integridad referencial:} las claves foráneas impiden hacer referencia a registros inexistentes. El comportamiento ante el borrado de un registro se ha definido según el significado de cada relación, como recoge la tabla \ref{tab:borrado}.
+	\item \textbf{Reglas de negocio:} las condiciones que dependen de varios registros o de la fecha actual, como los límites de préstamos o la disponibilidad de un ejemplar, se comprueban en la lógica de la aplicación.
+	\item \textbf{Transacciones:} el registro de una obra, sus autores y su primer ejemplar se realiza en una única transacción. Si alguno de los pasos falla, no se guarda ninguno.
+\end{itemize}
+
+\begin{table}[H]
+	\centering
+	\caption{Comportamiento de las relaciones ante el borrado.}
+	\label{tab:borrado}
+	\small
+	\begin{tabularx}{\textwidth}{l l X}
+		\toprule
+		\textbf{Registro eliminado} & \textbf{Estrategia} & \textbf{Efecto} \\
+		\midrule
+		Usuario & \texttt{CASCADE} & Se eliminan su perfil y, si es socio, sus préstamos. \\
+		\addlinespace
+		Obra & \texttt{CASCADE} & Se eliminan sus datos específicos, sus ejemplares y los préstamos de estos. \\
+		\addlinespace
+		Ejemplar & \texttt{CASCADE} & Se eliminan sus préstamos. \\
+		\addlinespace
+		Editorial & \texttt{CASCADE} & Se eliminan sus libros, dado que la editorial es obligatoria. \\
+		\addlinespace
+		Productora, materia o género & \texttt{SET\_NULL} & Las obras se conservan sin ese dato. \\
+		\addlinespace
+		Materia o género con dependientes & \texttt{PROTECT} & Se impide el borrado para no romper la jerarquía. \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
 \section{Interfaces de usuario}
-Aquí se hablará sobre todo de Docker, los nodos de computación etc.
+\label{sec:interfaces}
+
+La interfaz constituye el punto de contacto entre Liber y las personas que lo utilizan, cuyo perfil es muy diverso: desde socios que consultan el catálogo de forma esporádica hasta bibliotecarios que trabajan a diario con la aplicación. Su diseño se ha guiado por los siguientes principios:
+
+\begin{itemize}
+	\item \textbf{Sencillez:} cada pantalla se centra en una tarea y muestra únicamente las opciones disponibles para el rol del usuario.
+	\item \textbf{Consistencia:} todas las páginas comparten estructura, iconos y colores. Cada tipo de obra se identifica siempre con el mismo color: azul para los libros, verde para las revistas, amarillo para los periódicos y rojo para las grabaciones. El color se acompaña del nombre del tipo, de modo que no es el único medio para distinguirlo.
+	\item \textbf{Realimentación:} el resultado de las operaciones se comunica mediante un mensaje en la parte superior de la página, y los errores de los formularios se muestran junto al campo afectado.
+	\item \textbf{Prevención de errores:} el borrado de usuarios, las devoluciones y las prórrogas requieren confirmación.
+	\item \textbf{Adaptabilidad:} la disposición de los elementos se ajusta al tamaño de la pantalla, y el usuario puede elegir entre un tema claro y otro oscuro, preferencia que se conserva en su navegador.
+\end{itemize}
+
+\subsection{Estructura común y navegación}
+
+Todas las páginas propias de la aplicación heredan de una plantilla base que define tres zonas: un encabezado con el menú de navegación, un área central en la que se muestran los mensajes y el contenido de cada página, y un pie con información de contacto. Gracias a esta herencia, cualquier cambio en la estructura común se realiza en un solo lugar.
+
+El menú varía en función del rol. La tabla \ref{tab:mapa_navegacion} recoge las pantallas principales, junto con los usuarios que pueden acceder a ellas.
+
+\begin{table}[H]
+	\centering
+	\caption{Pantallas principales y roles con acceso.}
+	\label{tab:mapa_navegacion}
+	\small
+	\begin{tabularx}{\textwidth}{l X c c c c}
+		\toprule
+		\textbf{Área} & \textbf{Pantalla} & \textbf{Invitado} & \textbf{Socio} & \textbf{Bibl.} & \textbf{Admin.} \\
+		\midrule
+		Catálogo & Inicio del catálogo & \checkmark & \checkmark & \checkmark & \checkmark \\
+		& Listado y ficha de obras & \checkmark & \checkmark & \checkmark & \checkmark \\
+		& Listado y ficha de autores & \checkmark & \checkmark & \checkmark & \checkmark \\
+		& Registro de obras y ejemplares & & & \checkmark & \checkmark \\
+		\addlinespace
+		Cuenta & Registro e inicio de sesión & \checkmark & & & \\
+		& Recuperación de contraseña & \checkmark & & & \\
+		& Perfil y configuración & & \checkmark & \checkmark & \checkmark \\
+		\addlinespace
+		Préstamos & Préstamo y devolución & & & \checkmark & \checkmark \\
+		& Prórroga & & \checkmark & \checkmark & \checkmark \\
+		\addlinespace
+		Gestión & Listado y ficha de usuarios & & & \checkmark & \checkmark \\
+		& Alta, edición y borrado de socios & & & \checkmark & \checkmark \\
+		& Alta de bibliotecarios & & & & \checkmark \\
+		& Panel de administración & & & & \checkmark \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+A continuación, se muestran las pantallas más representativas. Las imágenes corresponden a la aplicación en funcionamiento y emplean datos de ejemplo.
+
+\subsection{Consulta del catálogo}
+
+El listado de obras (figura \ref{fig:ui_catalogo}) es el punto de partida para localizar cualquier título. Permite buscar por título, autor o signatura y filtrar por tipo de obra. Cada resultado se presenta en una tarjeta con los datos necesarios para identificar la obra, incluida la ruta completa de su materia o género. En pantallas estrechas, las tarjetas se disponen en una sola columna y el menú se pliega bajo un botón, como se aprecia en la figura \ref{fig:ui_movil}.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.9\textwidth]{imagenes/ui_catalogo}
+	\caption{Listado de obras del catálogo.}
+	\label{fig:ui_catalogo}
+\end{figure}
+
+\begin{figure}[htbp]
+	\centering
+	\fbox{\includegraphics[width=0.38\textwidth]{imagenes/ui_movil}}
+	\caption{Listado de obras en una pantalla estrecha.}
+	\label{fig:ui_movil}
+\end{figure}
+
+Al seleccionar una obra, se accede a su ficha (figura \ref{fig:ui_detalle}), que reúne sus datos bibliográficos y la lista de ejemplares con su disponibilidad. El personal de la biblioteca dispone en esta misma pantalla de los botones para prestar, devolver o añadir ejemplares.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.9\textwidth]{imagenes/ui_detalle}
+	\caption{Ficha de una obra vista por un bibliotecario.}
+	\label{fig:ui_detalle}
+\end{figure}
+
+\subsection{Acceso y perfil}
+
+La pantalla de inicio de sesión (figura \ref{fig:ui_login}) se limita a los elementos imprescindibles: las credenciales, un botón para mostrar la contraseña y los enlaces de recuperación y registro.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.8\textwidth]{imagenes/ui_login}
+	\caption{Pantalla de inicio de sesión.}
+	\label{fig:ui_login}
+\end{figure}
+
+El perfil del socio (figura \ref{fig:ui_perfil}) muestra sus datos personales, su estado de penalización y sus préstamos activos. Para cada préstamo se indican la fecha límite y las prórrogas restantes, así como el botón para solicitar una nueva cuando se cumplen las condiciones.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.8\textwidth]{imagenes/ui_perfil}
+	\caption{Perfil de un socio con préstamos activos.}
+	\label{fig:ui_perfil}
+\end{figure}
+
+\subsection{Gestión de la biblioteca}
+
+El registro de una obra comienza con la elección de su tipo, tras la cual se muestra un formulario con los campos correspondientes (figura \ref{fig:ui_registrar}). Los autores, las editoriales y las productoras se seleccionan mediante un buscador que ofrece sugerencias a partir del segundo carácter. Si el elemento buscado no existe, puede crearse en una ventana emergente sin abandonar el formulario ni perder los datos introducidos.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.8\textwidth]{imagenes/ui_registrar}
+	\caption{Formulario de registro de un libro.}
+	\label{fig:ui_registrar}
+\end{figure}
+
+El préstamo (figura \ref{fig:ui_prestar}) reutiliza el mismo tipo de buscador para localizar al socio por su nombre, correo electrónico o número. El ejemplar ya viene determinado desde la ficha de la obra, por lo que la operación se reduce a seleccionar al socio y confirmar.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.8\textwidth]{imagenes/ui_prestar}
+	\caption{Pantalla de préstamo de un ejemplar.}
+	\label{fig:ui_prestar}
+\end{figure}
+
+Por último, el administrador cuenta con el panel de administración que genera Django a partir de los modelos. Este panel permite operar directamente sobre los registros y se reserva para tareas poco frecuentes, como la organización de la jerarquía de materias y géneros.
+
+\section{Relación con los requisitos no funcionales}
+\label{sec:diseno_rnf}
+
+Para cerrar el capítulo, la tabla \ref{tab:rnf_diseno} relaciona los requisitos no funcionales definidos en el análisis con las decisiones de diseño que les dan respuesta.
+
+\begin{table}[H]
+	\centering
+	\caption{Decisiones de diseño asociadas a los requisitos no funcionales.}
+	\label{tab:rnf_diseno}
+	\small
+	\begin{tabularx}{\textwidth}{l l X}
+		\toprule
+		\textbf{Requisito} & \textbf{Aspecto} & \textbf{Decisión de diseño} \\
+		\midrule
+		RNF-01 & Aplicación web & Páginas generadas en el servidor, accesibles desde un navegador. \\
+		RNF-02 & Idioma & Interfaz y configuración regional en español. \\
+		RNF-03 & Control de acceso & Decoradores basados en el rol del usuario. \\
+		RNF-04 & Credenciales & Sistema de autenticación de Django. \\
+		RNF-05 & Integridad & Restricciones en la base de datos, formularios y transacciones. \\
+		RNF-06 & Portabilidad & Contenedores orquestados con Docker Compose. \\
+		RNF-07 & Mantenibilidad & Separación en capas y módulos. \\
+		RNF-08 & Configurabilidad & Política de préstamos en variables de entorno. \\
+		RNF-09 & \textit{Software} libre & Componentes de código abierto en todos los servicios desplegados. \\
+		RNF-10 & Público objetivo & Menús y acciones adaptados a cada rol. \\
+		RNF-11 & Bajo coste & Arquitectura monolítica e imágenes compatibles con ARM64. \\
+		RNF-12 & Cifrado & nginx con HTTPS y certificados obtenidos con certbot. \\
+		RNF-13 & Datos sensibles & Archivos de entorno excluidos del repositorio. \\
+		RNF-14 & Tareas programadas & Contenedor propio con Supercronic. \\
+		RNF-15 & Privilegios mínimos & Usuario sin privilegios y puertos expuestos solo en nginx. \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Una vez definida la estructura de la aplicación, en el siguiente capítulo se abordan su implementación y su despliegue.
