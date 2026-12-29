@@ -63,12 +63,6 @@ class ModeloUsuarioTests(BaseUsuariosTest):
             numeros.append(Bibliotecario.objects.create(usuario=usuario).numEmpleado)
         self.assertEqual(numeros, ['EMP10000', 'EMP10001'])
 
-    def test_penalizacion_temporal_sin_fecha_empieza_hoy(self):
-        self.socio.estado_penalizacion = Socio.EstadoPenalizacion.TEMPORAL
-        self.socio.save()
-        self.assertEqual(self.socio.fechaPenalizacion, timezone.localdate())
-        self.assertTrue(self.socio.esta_penalizado)
-
 
 class RegistroTests(BaseUsuariosTest):
     def datos(self, **cambios):
@@ -181,7 +175,7 @@ class BajaTests(BaseUsuariosTest):
         self.assertTrue(self.existe())
 
     def test_no_se_elimina_penalizado(self):
-        self.socio.estado_penalizacion = Socio.EstadoPenalizacion.TEMPORAL
+        self.socio.fechaPenalizacion = timezone.localdate()
         self.socio.save()
         self.client.force_login(self.usuario_socio)
         self.client.post(ruta('baja_cuenta'))

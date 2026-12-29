@@ -15,16 +15,23 @@
                     <div class="alert alert-info mb-4">
                         <strong>Ejemplar:</strong> #{{ prestamo.ejemplar.idEjemplar }}<br>
                         <strong>Obra:</strong> {{ prestamo.ejemplar.obra.titulo }}<br>
-                        <strong>Socio:</strong> {{ prestamo.socio.usuario.get_full_name }}<br>
+                        <strong>Socio:</strong> {{ prestamo.socio.nombre }}<br>
                         <strong>Prestado el:</strong> {{ prestamo.fechaInicio|date:"d/m/Y" }}<br>
                         <strong>Fecha límite:</strong> {{ prestamo.fechaFin|date:"d/m/Y" }}
                     </div>
+
+                    {% if prestamo.esta_vencido %}
+                        <div class="alert alert-warning">
+                            El plazo ha vencido. Al devolverlo empezará la penalización temporal del socio.
+                        </div>
+                    {% endif %}
 
                     <p>¿Confirmas la devolución de este ejemplar?</p>
 
                     <form method="post" class="d-flex justify-content-between mt-4">
                         {% csrf_token %}
-                        <a href="{% url 'catalogo:detalle_obra' prestamo.ejemplar.obra.pk %}" class="btn btn-secondary">
+                        <input type="hidden" name="next" value="{{ vuelta }}">
+                        <a href="{{ vuelta }}" class="btn btn-secondary">
                             <i class="fas fa-times"></i> Cancelar
                         </a>
                         <button type="submit" class="btn btn-success">

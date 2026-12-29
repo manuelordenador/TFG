@@ -21,7 +21,8 @@ document.addEventListener('DOMContentLoaded', function () {
             clearTimeout(timeoutId);
             const query = this.value.trim();
 
-            if (query.length < 2) {
+            // Un número de socio puede tener una sola cifra
+            if (query.length < 2 && !/^\d$/.test(query)) {
                 sugerencias.style.display = 'none';
                 return;
             }
@@ -209,10 +210,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     const buscadorSocios = inicializarBuscador({
-    inputId: 'socio-busqueda',
-    sugerenciasId: 'socio-sugerencias',
-    seleccionadosId: 'socio-seleccionado',
-    hiddenId: 'socio-id',
+    inputId: 'socios-busqueda',
+    sugerenciasId: 'socios-sugerencias',
+    seleccionadosId: 'socios-seleccionados',
+    hiddenId: 'id_socio',
     apiUrl: '/prestamos/api/buscar-socios/',
     claveRespuesta: 'socios',
     claveId: 'id',

@@ -8,6 +8,7 @@ rol, vinculados uno a uno con el usuario. El administrador no tiene perfil.
 
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 from django.db.models.functions import Cast, Substr
@@ -137,7 +138,7 @@ class Bibliotecario(models.Model):
 
 
 class Socio(models.Model):
-    """Perfil con el número de socio y el estado de penalización."""
+    """Perfil con el número de socio y la fecha de su última penalización."""
 
     class EstadoPenalizacion(models.TextChoices):
         """Situación del socio respecto a las devoluciones fuera de plazo."""
@@ -155,49 +156,56 @@ class Socio(models.Model):
     )
     #: Número de socio. Se asigna solo si se deja vacío.
     numSocio = models.IntegerField(unique=True, null=True, blank=True)
-    #: Día en que empezó la penalización temporal.
-    fechaPenalizacion = models.DateField(null=True, blank=True)
-    #: Último estado calculado. Para consultarlo se debe usar :attr:`esta_penalizado`.
-    estado_penalizacion = models.CharField(
-        max_length=4,
-        choices=EstadoPenalizacion.choices,
-        default=EstadoPenalizacion.SIN_CASTIGO,
+    #: Día de la última devolución fuera de plazo, en el que empieza la penalización
+    #: temporal. Para levantarla basta con vaciar la fecha.
+    fechaPenalizacion = models.DateField(
+        'fecha de penalización',
+        null=True,
+        blank=True,
+        help_text='Día en que empezó la penalización temporal. Vacíala para levantarla.',
     )
 
     @property
-    def esta_penalizado(self):
-        """
-        bool: Indica si el socio está penalizado hoy.
-
-        Recalcula el estado y lo guarda si ha cambiado:
-
-        - Con algún préstamo vencido sin devolver, la penalización es indefinida.
-        - Si es temporal, termina al pasar ``DIAS_CASTIGO`` días.
-        """
-        if self.numCaducados > 0:
-            if self.estado_penalizacion != self.EstadoPenalizacion.INDEFINIDO:
-                self.estado_penalizacion = self.EstadoPenalizacion.INDEFINIDO
-                self.fechaPenalizacion = None
-                self.save(update_fields=['estado_penalizacion', 'fechaPenalizacion'])
-            return True
-        if self.estado_penalizacion == self.EstadoPenalizacion.TEMPORAL:
-            from prestamos.models import DIAS_CASTIGO  # evita la importación circular
-            fin = self.fechaPenalizacion + timedelta(days=DIAS_CASTIGO)
-            if timezone.localdate() >= fin:
-                self.estado_penalizacion = self.EstadoPenalizacion.SIN_CASTIGO
-                self.fechaPenalizacion = None
-                self.save(update_fields=['estado_penalizacion', 'fechaPenalizacion'])
-                return False
-            return True
-        return self.estado_penalizacion == self.EstadoPenalizacion.INDEFINIDO
+    def nombre(self):
+        """str: Nombre completo o, si no lo tiene, nombre de usuario."""
+        return self.usuario.get_full_name() or self.usuario.username
 
     @property
     def numCaducados(self):
-        """int: Número de préstamos vencidos que siguen sin devolverse."""
-        return self.prestamos.filter(
-            fechaDevolucion__isnull=True,
-            fechaFin__lt=timezone.localdate(),
-        ).count()
+        """
+        int: Número de préstamos vencidos que siguen sin devolverse.
+
+        Recorre ``prestamos.all()`` para aprovechar ``prefetch_related`` en los
+        listados.
+        """
+        return sum(prestamo.esta_vencido for prestamo in self.prestamos.all())
+
+    @property
+    def finPenalizacion(self):
+        """date | None: Día en que termina la penalización temporal, si ha habido alguna."""
+        if self.fechaPenalizacion is None:
+            return None
+        return self.fechaPenalizacion + timedelta(days=settings.DIAS_CASTIGO)
+
+    @property
+    def estado_penalizacion(self):
+        """
+        EstadoPenalizacion: Situación del socio hoy. Se calcula, no se guarda.
+
+        - Con algún préstamo vencido sin devolver, la penalización es indefinida.
+        - Si no, es temporal durante los ``DIAS_CASTIGO`` días siguientes a la última
+          devolución fuera de plazo.
+        """
+        if self.numCaducados:
+            return self.EstadoPenalizacion.INDEFINIDO
+        if self.finPenalizacion and timezone.localdate() < self.finPenalizacion:
+            return self.EstadoPenalizacion.TEMPORAL
+        return self.EstadoPenalizacion.SIN_CASTIGO
+
+    @property
+    def esta_penalizado(self):
+        """bool: Indica si el socio está penalizado hoy, sea cual sea el motivo."""
+        return self.estado_penalizacion != self.EstadoPenalizacion.SIN_CASTIGO
 
     def puede_darse_de_baja(self):
         """
@@ -216,16 +224,10 @@ class Socio(models.Model):
         return True, None
 
     def save(self, *args, **kwargs):
-        """
-        Asigna el siguiente número de socio si no tiene ninguno.
-
-        Si la penalización es temporal y no tiene fecha, empieza a contar hoy.
-        """
+        """Asigna el siguiente número de socio si no tiene ninguno."""
         if not self.numSocio:
             ultimo = Socio.objects.aggregate(ultimo=models.Max('numSocio'))['ultimo'] or 0
             self.numSocio = ultimo + 1
-        if self.estado_penalizacion == self.EstadoPenalizacion.TEMPORAL and not self.fechaPenalizacion:
-            self.fechaPenalizacion = timezone.localdate()
         super().save(*args, **kwargs)
 
     def __str__(self):

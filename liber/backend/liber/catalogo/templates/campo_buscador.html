@@ -1,4 +1,4 @@
-{# Campo con buscador. Necesita: campo, elegidos, plural (prefijo de los id), entidad e icono. #}
+{# Campo con buscador. Necesita: campo, elegidos, plural (prefijo de los id), icono y, si se pueden crear nuevos, entidad. #}
 <div class="mb-3 position-relative">
   <label for="{{ plural }}-busqueda" class="form-label fw-semibold">
     <i class="fas {{ icono }}"></i> {{ campo.label }}
@@ -12,6 +12,8 @@
   {% for error in campo.errors %}
     <div class="invalid-feedback d-block">{{ error }}</div>
   {% endfor %}
-  <button type="button" class="btn btn-sm btn-outline-success mt-2" data-bs-toggle="modal" data-bs-target="#modalCrear{{ entidad }}"><i class="fas fa-plus"></i> Añadir {{ entidad|lower }}</button>
+  {% if entidad %}
+    <button type="button" class="btn btn-sm btn-outline-success mt-2" data-bs-toggle="modal" data-bs-target="#modalCrear{{ entidad }}"><i class="fas fa-plus"></i> Añadir {{ entidad|lower }}</button>
+  {% endif %}
   {% if campo.help_text %}<small class="text-muted">{{ campo.help_text }}</small>{% endif %}
 </div>

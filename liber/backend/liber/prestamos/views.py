@@ -1,233 +1,188 @@
-from django.db.models import Q
-from django.http import JsonResponse
-from django.shortcuts import render, redirect, get_object_or_404
+"""
+Vistas de préstamos.
+
+Las reglas están en :class:`~prestamos.models.Prestamo`; aquí solo se comprueban los
+permisos y se muestra el resultado. Prestar y devolver queda reservado al personal, y
+prorrogar puede hacerlo también el socio con sus propios préstamos.
+"""
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
-from datetime import timedelta
-from gestionUsuarios.models import Socio
-from gestionUsuarios.decorators import bibliotecario_required
-from catalogo.models import Ejemplar
-from prestamos.models import (
-    DIAS_PRESTAMO,
-    DIAS_PRORROGA,
-    PRORROGAS_INICIALES,
-    Prestamo,
-)
-from .utils import comprobar_limite
+from django.utils.http import url_has_allowed_host_and_scheme
 
-@login_required
+from catalogo.models import Ejemplar
+from gestionUsuarios.decorators import bibliotecario_required
+from gestionUsuarios.models import Usuario
+from liber.busqueda import coincide
+
+from .forms import PrestarForm, texto_socio
+from .models import Prestamo
+
+
+def _url_vuelta(request, prestamo):
+    """
+    Página a la que volver tras devolver o prorrogar.
+
+    Es la indicada en el parámetro ``next``, siempre que sea de esta web, o la ficha
+    de la obra.
+    """
+    url = request.POST.get('next') or request.GET.get('next')
+    if url_has_allowed_host_and_scheme(url, allowed_hosts={request.get_host()}):
+        return url
+    return reverse('catalogo:detalle_obra', args=[prestamo.ejemplar.obra_id])
+
+
+@bibliotecario_required
+def lista_prestamos(request):
+    """
+    Lista los préstamos activos, primero los que antes vencen.
+
+    El parámetro ``busqueda`` filtra por socio, obra, signatura, número de socio o
+    número de ejemplar, y ``vencidos`` deja solo los que están fuera de plazo.
+    """
+    prestamos = Prestamo.objects.filter(fechaDevolucion__isnull=True)
+    total_vencidos = prestamos.filter(fechaFin__lt=timezone.localdate()).count()
+
+    solo_vencidos = 'vencidos' in request.GET
+    if solo_vencidos:
+        prestamos = prestamos.filter(fechaFin__lt=timezone.localdate())
+
+    busqueda = request.GET.get('busqueda', '').strip()
+    if busqueda:
+        condicion = coincide(
+            busqueda,
+            'socio__usuario__first_name', 'socio__usuario__last_name',
+            'socio__usuario__username', 'ejemplar__obra__titulo', 'ejemplar__obra__signatura',
+        )
+        if busqueda.isdecimal():
+            condicion |= Q(socio__numSocio=busqueda) | Q(ejemplar=busqueda)
+        prestamos = prestamos.filter(condicion)
+
+    # Los préstamos del socio hacen falta para saber si está penalizado
+    prestamos = prestamos.select_related(
+        'socio__usuario', 'ejemplar__obra'
+    ).prefetch_related('socio__prestamos').order_by('fechaFin', 'pk')
+
+    return render(request, 'lista_prestamos.html', {
+        'page_obj': Paginator(prestamos, 20).get_page(request.GET.get('page')),
+        'busqueda': busqueda,
+        'solo_vencidos': solo_vencidos,
+        'total_vencidos': total_vencidos,
+    })
+
+
 @bibliotecario_required
 def prestar_ejemplar(request, pk):
-    ejemplar = get_object_or_404(Ejemplar, pk=pk)
-    tipo_obra = ejemplar.obra.tipo
+    """Presta un ejemplar al socio elegido en el formulario."""
+    ejemplar = get_object_or_404(Ejemplar.objects.select_related('obra'), pk=pk)
+    ficha = redirect('catalogo:detalle_obra', pk=ejemplar.obra_id)
 
-    # 1. ¿La obra puede prestarse?
     puede, motivo = ejemplar.obra.puede_prestarse()
+    if puede and ejemplar.prestamo_activo:
+        puede, motivo = False, f'El ejemplar #{pk} ya está prestado.'
     if not puede:
         messages.error(request, motivo)
-        return redirect('catalogo:detalle_obra', pk=ejemplar.obra.pk)
+        return ficha
 
-    # 2. ¿El ejemplar está disponible?
-    if ejemplar.estado == 'PRESTADO':
-        messages.error(request, f'El ejemplar #{ejemplar.idEjemplar} ya está prestado.')
-        return redirect('catalogo:detalle_obra', pk=ejemplar.obra.pk)
-
-    if request.method == 'POST':
-        socio_id = request.POST.get('socio', '').strip()
-        if not socio_id.isdigit():
-            messages.error(request, 'Debes seleccionar un socio.')
-            return render(request, 'prestar_ejemplar.html', {'ejemplar': ejemplar})
-
+    form = PrestarForm(request.POST or None)
+    if form.is_valid():
         try:
-            socio = Socio.objects.get(pk=int(socio_id))
-        except Socio.DoesNotExist:
-            messages.error(request, 'El socio seleccionado no existe.')
-            return render(request, 'prestar_ejemplar.html', {'ejemplar': ejemplar})
-
-        # 3. ¿Está penalizado?
-        if socio.esta_penalizado:
-            messages.error(
+            prestamo = Prestamo.prestar(ejemplar, form.cleaned_data['socio'])
+        except ValidationError as error:
+            messages.error(request, error.message)
+        else:
+            messages.success(
                 request,
-                f'{socio.usuario.get_full_name()} está penalizado y no puede tomar préstamos.'
+                f'Préstamo registrado: ejemplar #{pk} de "{ejemplar.obra.titulo}" a '
+                f'{prestamo.socio.nombre}, hasta el {prestamo.fechaFin:%d/%m/%Y}.'
             )
-            return render(request, 'prestar_ejemplar.html', {'ejemplar': ejemplar})
+            return ficha
 
-        # 4. ¿Ha alcanzado el límite?
-        puede, _, _, motivo = comprobar_limite(socio, tipo_obra)
-        if not puede:
-            messages.error(request, motivo)
-            return render(request, 'prestar_ejemplar.html', {'ejemplar': ejemplar})
-
-        # 5. Crear el préstamo
-        hoy = timezone.localdate()
-        Prestamo.objects.create(
-            socio=socio,
-            ejemplar=ejemplar,
-            fechaInicio=hoy,
-            fechaFin=hoy + timedelta(days=DIAS_PRESTAMO),
-            prorrogasRestantes=PRORROGAS_INICIALES,
-        )
-        messages.success(
-            request,
-            f'Préstamo registrado: ejemplar #{ejemplar.idEjemplar} '
-            f'de "{ejemplar.obra.titulo}" a {socio.usuario.get_full_name()}.'
-        )
-        return redirect('catalogo:detalle_obra', pk=ejemplar.obra.pk)
-
-    return render(request, 'prestar_ejemplar.html', {'ejemplar': ejemplar})
+    return render(request, 'prestar_ejemplar.html', {'ejemplar': ejemplar, 'form': form})
 
 
-@login_required
-@bibliotecario_required
-def buscar_socios(request):
-    """API para buscar socios por nombre, apellidos, email o número de socio."""
-    query = request.GET.get('q', '').strip()
-    
-    if len(query) < 2:
-        return JsonResponse({'socios': []})
-    
-    socios = Socio.objects.filter(
-        Q(usuario__first_name__unaccent__icontains=query) |
-        Q(usuario__last_name__unaccent__icontains=query) |
-        Q(usuario__email__unaccent__icontains=query) |
-        Q(numSocio__icontains=query)
-    ).select_related('usuario').order_by('usuario__last_name', 'usuario__first_name')[:10]
-    
-    data = [
-        {
-            'id': socio.pk,
-            'nombre': socio.usuario.get_full_name() or socio.usuario.username,
-            'numSocio': socio.numSocio,
-            'email': socio.usuario.email,
-            'penalizado': socio.esta_penalizado,
-            'texto': f"{socio.usuario.get_full_name() or socio.usuario.username} (Correo: {socio.usuario.email})",
-        }
-        for socio in socios
-    ]
-    
-    return JsonResponse({'socios': data})
-
-@login_required
 @bibliotecario_required
 def devolver_ejemplar(request, pk):
-    """
-    Marca un préstamo como devuelto (fechaDevolucion = hoy).
-    Solo si el préstamo está activo (fechaDevolucion__isnull=True).
-    """
+    """Registra la devolución de un préstamo activo, previa confirmación."""
     prestamo = get_object_or_404(Prestamo, pk=pk)
-    socio = prestamo.socio
-    # url a la que volver tras la devolución
-    next_url = request.POST.get('next') or request.GET.get('next')
-    
-    def _redirect_back():
-        if next_url and next_url.startswith('/'):
-            return redirect(next_url)
-        return redirect('catalogo:detalle_obra', pk=prestamo.ejemplar.obra.pk)
-    
-    # Verificar que el préstamo está activo
-    if prestamo.fechaDevolucion is not None:
-        messages.error(request, f'El préstamo #{prestamo.pk} ya fue devuelto.')
-        return _redirect_back('catalogo:detalle_obra', pk=prestamo.ejemplar.obra.pk)
+    vuelta = _url_vuelta(request, prestamo)
 
-    if request.method == 'POST':
-        hoy = timezone.localdate()
+    if request.method == 'POST' or prestamo.fechaDevolucion:
+        try:
+            prestamo.devolver()
+        except ValidationError as error:
+            messages.error(request, error.message)
+        else:
+            messages.success(
+                request, f'Ejemplar #{prestamo.ejemplar_id} devuelto correctamente.'
+            )
+        return redirect(vuelta)
 
-        prestamo.fechaDevolucion = hoy
-        prestamo.save()
+    return render(request, 'devolver_ejemplar.html', {'prestamo': prestamo, 'vuelta': vuelta})
 
-        tarde = hoy > prestamo.fechaFin
-        # aplicar castigo según caso
-        if tarde and socio.numCaducados == 0:
-            socio.estado_penalizacion = Socio.EstadoPenalizacion.TEMPORAL
-            socio.fechaPenalizacion = hoy
-            socio.save(update_fields=['estado_penalizacion', 'fechaPenalizacion'])
-        elif tarde and socio.numCaducados > 0:
-            socio.estado_penalizacion = Socio.EstadoPenalizacion.INDEFINIDO
-            socio.fechaPenalizacion = None
-            socio.save(update_fields=['estado_penalizacion', 'fechaPenalizacion'])
-
-        messages.success(request, f'Ejemplar #{prestamo.ejemplar.idEjemplar} devuelto correctamente.')
-        return _redirect_back()
-
-    return render(request, 'devolver_ejemplar.html', {'prestamo': prestamo})
 
 @login_required
 def prorrogar_prestamo(request, pk):
     """
-    Prorroga un préstamo activo (no vencido).
-    Accesible para socios (dueños del préstamo) y bibliotecarios/admin.
+    Prorroga un préstamo, previa confirmación.
+
+    Un socio solo puede prorrogar los suyos; el personal, los de cualquiera.
     """
     prestamo = get_object_or_404(Prestamo, pk=pk)
-    socio = prestamo.socio
-    hoy = timezone.localdate()
+    if (request.user.tipo == Usuario.TipoUsuario.SOCIO
+            and prestamo.socio.usuario != request.user):
+        raise PermissionDenied
+    vuelta = _url_vuelta(request, prestamo)
 
-    # 1. Permisos: el socio dueño, un bibliotecario o un admin
-    es_dueno = (request.user.tipo == 'SOCIO'
-                and hasattr(request.user, 'socio_profile')
-                and request.user.socio_profile.pk == socio.pk)
-    es_empleado = request.user.tipo in ('BIBLIOTECARIO', 'ADMIN')
-
-    if not (es_dueno or es_empleado):
-        messages.error(request, 'No tienes permiso para prorrogar este préstamo.')
-        return redirect('home')
-
-    # 2. El préstamo debe estar activo (no devuelto)
-    if prestamo.fechaDevolucion is not None:
-        messages.error(request, 'Este préstamo ya fue devuelto.')
-        return redirect('catalogo:detalle_obra', pk=prestamo.ejemplar.obra.pk)
-
-    # 3. El préstamo no puede estar vencido
-    if prestamo.fechaFin < hoy:
-        messages.error(
-            request,
-            'No puedes prorrogar un préstamo vencido. Devuélvelo primero.'
-        )
-        return redirect('catalogo:detalle_obra', pk=prestamo.ejemplar.obra.pk)
+    puede, motivo = prestamo.puede_prorrogarse()
+    if not puede:
+        messages.error(request, motivo)
+        return redirect(vuelta)
 
     if request.method == 'POST':
-        # 4. ¿Socio penalizado?
-        if socio.esta_penalizado:
-            messages.error(
-                request,
-                'No puedes pedir prórrogas porque estás penalizado.'
-            )
-            return redirect('catalogo:detalle_obra', pk=prestamo.ejemplar.obra.pk)
-
-        # 5. ¿Le quedan prórrogas?
-        if prestamo.prorrogasRestantes <= 0:
-            messages.error(
-                request,
-                'No puedes pedir más prórrogas para este ejemplar.'
-            )
-            return redirect('catalogo:detalle_obra', pk=prestamo.ejemplar.obra.pk)
-
-        # 6. Aplicar prórroga
-        prestamo.aplicar_prorroga()
-        
-        # 7. Mensajes
-        if prestamo.prorrogasRestantes == 0:
-            messages.warning(
-                request,
-                f'Prórroga aplicada. Esta era la última prórroga disponible. '
-                f'Nueva fecha de devolución: {prestamo.fechaFin.strftime("%d/%m/%Y")}.'
-            )
+        try:
+            prestamo.prorrogar()
+        except ValidationError as error:
+            messages.error(request, error.message)
         else:
             messages.success(
                 request,
-                f'Prórroga aplicada. Nueva fecha de devolución: '
-                f'{prestamo.fechaFin.strftime("%d/%m/%Y")}. '
-                f'Te quedan {prestamo.prorrogasRestantes} prórroga(s).'
+                f'Prórroga aplicada. Nueva fecha de devolución: {prestamo.fechaFin:%d/%m/%Y}. '
+                f'Prórrogas restantes: {prestamo.prorrogasRestantes}.'
             )
+        return redirect(vuelta)
 
-        next_url = request.POST.get('next') or request.GET.get('next')
-        if next_url and next_url.startswith('/'):
-            return redirect(next_url)
-        return redirect('catalogo:detalle_obra', pk=prestamo.ejemplar.obra.pk)
+    return render(request, 'prorrogar_prestamo.html', {'prestamo': prestamo, 'vuelta': vuelta})
 
-    # GET: mostrar confirmación
-    return render(
-        request,
-        'prorrogar_prestamo.html',
-        {'prestamo': prestamo, 'dias_prorroga': DIAS_PRORROGA},
+
+@bibliotecario_required
+def buscar_socios(request):
+    """
+    Busca socios con la cuenta activa para el autocompletado.
+
+    Admite nombre, apellidos o correo a partir de 2 caracteres, o el número de socio.
+    Responde en JSON con ``id`` y ``texto`` de hasta 10 socios.
+    """
+    texto = request.GET.get('q', '').strip()
+    socios = PrestarForm.base_fields['socio'].queryset.order_by(
+        'usuario__last_name', 'usuario__first_name'
     )
+    if texto.isdecimal():
+        socios = socios.filter(numSocio=texto)
+    elif len(texto) >= 2:
+        socios = socios.filter(coincide(
+            texto, 'usuario__first_name', 'usuario__last_name', 'usuario__email'
+        ))
+    else:
+        socios = socios.none()
+
+    return JsonResponse({
+        'socios': [{'id': socio.pk, 'texto': texto_socio(socio)} for socio in socios[:10]]
+    })

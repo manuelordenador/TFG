@@ -170,3 +170,24 @@ MAILERS = {
     },
 }
 DEFAULT_FROM_EMAIL = os.environ.get("EMAIL_HOST_USER", "noreply@liber.local")
+
+# POLÍTICA DE PRÉSTAMOS
+
+def _int_env(nombre, defecto):
+    """Lee una variable de entorno como entero; si falta o no es válida, usa el valor por defecto."""
+    try:
+        return int(os.environ.get(nombre, defecto))
+    except ValueError:
+        return defecto
+
+DIAS_PRESTAMO = _int_env('DIAS_PRESTAMO', 20)
+PRORROGAS_INICIALES = _int_env('PRORROGAS_INICIALES', 3)
+DIAS_PRORROGA = _int_env('DIAS_PRORROGA', 5)
+DIAS_CASTIGO = _int_env('DIAS_CASTIGO', 10)
+DIAS_BORRADO_PRESTAMOS = _int_env('DIAS_BORRADO_PRESTAMOS', 30)
+# Préstamos activos por socio según el tipo de obra
+LIMITES_PRESTAMO = {
+    'LIBRO': _int_env('LIMITE_LIBROS', 3),
+    'GRABACION': _int_env('LIMITE_GRABACIONES', 2),
+    'REVISTA': _int_env('LIMITE_REVISTAS', 1),
+}

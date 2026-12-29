@@ -16,6 +16,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from gestionUsuarios.decorators import bibliotecario_required
+from liber.busqueda import coincide
 
 from .forms import GrabacionForm, LibroForm, PeriodicoForm, RevistaForm
 from .models import Autor, Editorial, Ejemplar, Genero, Materia, Obra, Productora
@@ -27,29 +28,6 @@ FORMULARIOS_POR_TIPO = {
     'PERIODICO': PeriodicoForm,
     'GRABACION': GrabacionForm,
 }
-
-
-def _coincide(texto, *campos):
-    """
-    Construye una búsqueda por palabras, sin distinguir mayúsculas ni tildes.
-
-    Cada palabra debe aparecer en alguno de los campos. Así, «Gabriel García»
-    encuentra al autor aunque el nombre y los apellidos se guarden por separado.
-
-    Args:
-        texto (str): Texto escrito por el usuario.
-        *campos (str): Campos en los que buscar.
-
-    Returns:
-        Q: Condición para ``filter()``.
-    """
-    condicion = Q()
-    for palabra in texto.split():
-        en_algun_campo = Q()
-        for campo in campos:
-            en_algun_campo |= Q(**{f'{campo}__unaccent__icontains': palabra})
-        condicion &= en_algun_campo
-    return condicion
 
 
 def _categoria_elegida(request, modelo, parametro):
@@ -91,7 +69,7 @@ def lista_obras(request):
     if busqueda:
         codigo = busqueda.replace('-', '').replace(' ', '')
         obras = obras.filter(
-            _coincide(busqueda, 'titulo', 'autor__nombre', 'autor__apellidos', 'signatura')
+            coincide(busqueda, 'titulo', 'autor__nombre', 'autor__apellidos', 'signatura')
             | Q(libro__isbn__iexact=codigo)
             | Q(revista__issn__iexact=codigo)
             | Q(periodico__issn__iexact=codigo)
@@ -147,7 +125,7 @@ def lista_autores(request):
 
     busqueda = request.GET.get('busqueda', '').strip()
     if busqueda:
-        autores = autores.filter(_coincide(busqueda, 'nombre', 'apellidos'))
+        autores = autores.filter(coincide(busqueda, 'nombre', 'apellidos'))
 
     context = {
         'page_obj': Paginator(autores, 20).get_page(request.GET.get('page')),
@@ -266,7 +244,7 @@ def _buscar(request, clave, modelo, *campos):
     texto = request.GET.get('q', '').strip()
     encontrados = []
     if len(texto) >= 2:
-        encontrados = modelo.objects.filter(_coincide(texto, *campos)).order_by(*campos)[:10]
+        encontrados = modelo.objects.filter(coincide(texto, *campos)).order_by(*campos)[:10]
     return JsonResponse({clave: [{'id': e.pk, 'texto': str(e)} for e in encontrados]})
 
 

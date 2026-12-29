@@ -40,15 +40,7 @@
             <form method="post" novalidate>
               {% csrf_token %}
 
-              <!-- Buscador de socio -->
-              <div class="mb-3 position-relative">
-                <label for="socio-busqueda" class="form-label fw-semibold"><i class="fas fa-user"></i> Socio <span class="text-danger">*</span></label>
-                <input type="text" id="socio-busqueda" class="form-control" placeholder="Buscar socio por nombre, email o nº socio..." autocomplete="off" required />
-                <div id="socio-sugerencias" class="list-group position-absolute w-100 shadow-sm" style="z-index: 1000; display: none; max-height: 300px; overflow-y: auto;"></div>
-                <div id="socio-seleccionado" class="mt-2"></div>
-                <input type="hidden" name="socio" id="socio-id" value="" required />
-                <small class="text-muted">Busca y selecciona el socio al que prestar el ejemplar.</small>
-              </div>
+              {% include 'campo_buscador.html' with campo=form.socio elegidos=form.elegidos plural='socios' icono='fa-user' %}
 
               <div class="d-flex justify-content-between mt-4">
                 <a href="{% url 'catalogo:detalle_obra' ejemplar.obra.pk %}" class="btn btn-secondary"><i class="fas fa-times"></i> Cancelar</a>

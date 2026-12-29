@@ -15,19 +15,19 @@
                     <div class="alert alert-info mb-4">
                         <strong>Ejemplar:</strong> #{{ prestamo.ejemplar.idEjemplar }}<br>
                         <strong>Obra:</strong> {{ prestamo.ejemplar.obra.titulo }}<br>
-                        <strong>Socio:</strong> {{ prestamo.socio.usuario.get_full_name }}<br>
+                        <strong>Socio:</strong> {{ prestamo.socio.nombre }}<br>
                         <strong>Fecha actual de devolución:</strong> {{ prestamo.fechaFin|date:"d/m/Y" }}<br>
                         <strong>Prórrogas restantes:</strong> {{ prestamo.prorrogasRestantes }}
                     </div>
 
                     <p>¿Confirmas la prórroga? La nueva fecha de devolución será
-                        <strong>{{ prestamo.fechaFin|date:"d/m/Y" }}</strong> + {{ dias_prorroga }} días.
+                        <strong>{{ prestamo.fecha_con_prorroga|date:"d/m/Y" }}</strong>.
                     </p>
 
                     <form method="post" class="d-flex justify-content-between mt-4">
                         {% csrf_token %}
-                        <input type="hidden" name="next" value="{{ request.GET.next }}">
-                        <a href="{% url 'catalogo:detalle_obra' prestamo.ejemplar.obra.pk %}" class="btn btn-secondary">
+                        <input type="hidden" name="next" value="{{ vuelta }}">
+                        <a href="{{ vuelta }}" class="btn btn-secondary">
                             <i class="fas fa-times"></i> Cancelar
                         </a>
                         <button type="submit" class="btn btn-primary">

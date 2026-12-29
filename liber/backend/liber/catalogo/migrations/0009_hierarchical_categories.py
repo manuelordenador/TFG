@@ -48,6 +48,10 @@ def migrate_categories(apps, schema_editor):
             materia_ref_id=materia.pk
         )
 
+    # PostgreSQL no permite alterar una tabla con claves foráneas pendientes de
+    # comprobar, así que se comprueban antes de seguir con la migración
+    schema_editor.connection.check_constraints()
+
 
 def prevent_lossy_reverse(apps, schema_editor):
     raise IrreversibleError(

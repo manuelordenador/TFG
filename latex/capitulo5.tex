@@ -86,7 +86,7 @@ El sistema se organiza en las cuatro capas que muestra la figura \ref{fig:arquit
 
 \begin{itemize}
 	\item \textbf{Capa de presentación:} contiene los elementos con los que interactúa el usuario. Las páginas se generan en el servidor a partir de plantillas HTML y se complementan con Bootstrap para el diseño adaptable y con pequeños \textit{scripts} de JavaScript para las partes dinámicas, como los buscadores con autocompletado o el cambio de tema.
-	\item \textbf{Capa de lógica de negocio:} recibe las peticiones, comprueba la identidad y los permisos del usuario, valida los datos de entrada y aplica las reglas de la biblioteca. Las vistas coordinan el proceso, los formularios validan los datos y los límites y plazos de los préstamos se concentran en el módulo \texttt{prestamos}.
+	\item \textbf{Capa de lógica de negocio:} recibe las peticiones, comprueba la identidad y los permisos del usuario, valida los datos de entrada y aplica las reglas de la biblioteca. Las vistas coordinan el proceso, los formularios validan los datos y las reglas de los préstamos se concentran en la clase \texttt{Prestamo}.
 	\item \textbf{Capa de acceso a datos:} la componen los modelos, que describen las entidades del dominio y las reglas propias de cada una, y el ORM (\textit{Object-Relational Mapping}) de Django, que traduce las operaciones sobre esos modelos a consultas SQL. Las migraciones registran la evolución del esquema.
 	\item \textbf{Capa de datos:} corresponde al sistema gestor de bases de datos PostgreSQL, que almacena la información y garantiza su integridad.
 \end{itemize}
@@ -128,7 +128,7 @@ Django permite dividir un proyecto en aplicaciones, es decir, en módulos que ag
 		\toprule
 		\textbf{Módulo} & \textbf{Responsabilidad} & \textbf{Modelos} \\
 		\midrule
-		\texttt{liber} & Núcleo del proyecto: configuración, enrutamiento general, página de inicio y comprobación de estado. & -- \\
+		\texttt{liber} & Núcleo del proyecto: configuración, enrutamiento general, página de inicio, comprobación de estado y búsqueda por texto común a los demás módulos. & -- \\
 		\addlinespace
 		\texttt{gestionUsuarios} & Registro, autenticación, perfiles, gestión de cuentas y control de acceso por roles. & \texttt{Usuario}, \texttt{Socio}, \texttt{Bibliotecario} \\
 		\addlinespace
@@ -158,7 +158,7 @@ Django permite dividir un proyecto en aplicaciones, es decir, en módulos que ag
 	\label{fig:modulos}
 \end{figure}
 
-El módulo \texttt{prestamos} se apoya en los otros dos módulos funcionales, puesto que un préstamo vincula a un socio con un ejemplar. Existe, además, una dependencia en sentido contrario, representada con trazo discontinuo: el perfil de un socio muestra sus préstamos activos y el cálculo de la penalización necesita conocer la duración configurada. Para evitar una importación circular entre ambos módulos, esta dependencia se resuelve en el momento de ejecutar la función correspondiente y no al cargar el módulo.
+El módulo \texttt{prestamos} se apoya en los otros dos módulos funcionales, puesto que un préstamo vincula a un socio con un ejemplar. Existe, además, una dependencia en sentido contrario, representada con trazo discontinuo: el perfil de un socio muestra sus préstamos activos y su penalización depende de los que tenga vencidos. Para evitar una importación circular entre ambos módulos, \texttt{gestionUsuarios} no importa la clase \texttt{Prestamo}, sino que accede a los préstamos a través de la relación inversa que Django añade a cada socio.
 
 \subsection{Ciclo de vida de una petición}
 
@@ -369,8 +369,8 @@ La figura \ref{fig:clases_prestamos} muestra las clases relativas a los usuarios
 		\node[clase] (abs) at (0,3.6) {\clase{\textit{AbstractUser} (Django)}{username: Texto\\first\_name, last\_name: Texto\\email: Texto\\password: Texto}{}};
 		\node[clase] (usu) at (0,0) {\clase{Usuario}{tipo: TipoUsuario\\telefono: Texto\\genero: Genero}{}};
 		\node[clase] (bib) at (-5.6,0) {\clase{Bibliotecario}{numEmpleado: Texto\\turno: Turno}{}};
-		\node[clase] (soc) at (0,-4.6) {\clase{Socio}{numSocio: Entero\\estado\_penalizacion: Estado\\fechaPenalizacion: Fecha\\/numCaducados: Entero\\/esta\_penalizado: Booleano}{}};
-		\node[clase] (pre) at (6.6,-4.6) {\clase{Prestamo}{fechaInicio: Fecha\\fechaFin: Fecha\\fechaDevolucion: Fecha\\fechaProrroga: Fecha\\prorrogasRestantes: Entero\\/esta\_vencido: Booleano}{aplicar\_prorroga()}};
+		\node[clase] (soc) at (0,-4.6) {\clase{Socio}{numSocio: Entero\\fechaPenalizacion: Fecha\\/numCaducados: Entero\\/finPenalizacion: Fecha\\/estado\_penalizacion: Estado\\/esta\_penalizado: Booleano}{}};
+		\node[clase] (pre) at (6.6,-4.6) {\clase{Prestamo}{fechaInicio: Fecha\\fechaFin: Fecha\\fechaDevolucion: Fecha\\fechaProrroga: Fecha\\prorrogasRestantes: Entero\\/esta\_vencido: Booleano}{prestar()\\devolver()\\prorrogar()}};
 		\node[clase] (eje) at (6.6,0) {\clase{Ejemplar}{/estado: Texto}{}};
 		\draw[herencia] (usu) -- (abs);
 		\draw (usu) -- node[etiqueta, above, pos=0.15] {1} node[etiqueta, above, pos=0.82] {0..1} (bib);
@@ -382,7 +382,7 @@ La figura \ref{fig:clases_prestamos} muestra las clases relativas a los usuarios
 	\label{fig:clases_prestamos}
 \end{figure}
 
-La asociación entre \texttt{Socio} y \texttt{Ejemplar} se ha convertido en una clase, \texttt{Prestamo}, ya que posee atributos y comportamiento propios. El estado de un ejemplar, el vencimiento de un préstamo y el número de préstamos caducados de un socio son atributos derivados: se calculan en el momento en que se consultan y no se almacenan, lo que impide que queden desactualizados.
+La asociación entre \texttt{Socio} y \texttt{Ejemplar} se ha convertido en una clase, \texttt{Prestamo}, ya que posee atributos y comportamiento propios. El estado de un ejemplar, el vencimiento de un préstamo y la penalización de un socio son atributos derivados: se calculan en el momento en que se consultan y no se almacenan, lo que impide que queden desactualizados.
 
 \subsection{Diagramas de secuencia}
 
@@ -433,28 +433,29 @@ El préstamo, representado en la figura \ref{fig:secuencia_prestamo}, parte de l
 	\centering
 	\resizebox{\textwidth}{!}{%
 	\begin{tikzpicture}
-		\foreach \x/\n in {0/{Bibliotecario}, 4.4/{Vista\\\texttt{prestar\_ejemplar}}, 8.8/{\texttt{Ejemplar}\\y \texttt{Obra}}, 12.2/{\texttt{Socio}}, 15.4/{\texttt{Prestamo}}, 18.8/{Base de datos}} {
-			\draw[dashed, black!50] (\x,-0.4) -- (\x,-13.2);
+		\foreach \x/\n in {0/{Bibliotecario}, 4.4/{Vista\\\texttt{prestar\_ejemplar}}, 8.8/{\texttt{Prestamo}}, 12.2/{\texttt{Ejemplar}\\y \texttt{Obra}}, 15.4/{\texttt{Socio}}, 18.8/{Base de datos}} {
+			\draw[dashed, black!50] (\x,-0.4) -- (\x,-14.2);
 			\node[participante, minimum width=2.4cm] at (\x,0) {\n};
 		}
 		\draw[mensaje] (0,-1.1) -- node[above] {selecciona el ejemplar} (4.4,-1.1);
-		\draw[mensaje] (4.4,-1.8) -- node[above] {puede\_prestarse()} (8.8,-1.8);
-		\draw[respuesta] (8.8,-2.4) -- node[above] {sí} (4.4,-2.4);
-		\draw[mensaje] (4.4,-3.1) -- node[above] {estado} (8.8,-3.1);
-		\draw[mensaje] (8.8,-3.7) -- node[above, pos=0.15] {¿préstamo activo?} (18.8,-3.7);
-		\draw[respuesta] (8.8,-4.3) -- node[above] {DISPONIBLE} (4.4,-4.3);
-		\draw[respuesta] (4.4,-4.9) -- node[above] {formulario} (0,-4.9);
-		\draw[mensaje] (0,-5.7) -- node[above] {busca al socio} (4.4,-5.7);
-		\draw[respuesta] (4.4,-6.3) -- node[above] {coincidencias (JSON)} (0,-6.3);
-		\draw[mensaje] (0,-7.1) -- node[above] {confirma (POST)} (4.4,-7.1);
-		\draw[mensaje] (4.4,-7.8) -- node[above, pos=0.28] {esta\_penalizado} (12.2,-7.8);
-		\draw[mensaje] (12.2,-8.4) -- node[above, pos=0.23] {cuenta vencidos} (18.8,-8.4);
-		\draw[respuesta] (12.2,-9.0) -- node[above, pos=0.72] {no} (4.4,-9.0);
-		\draw[mensaje] (4.4,-9.8) -- node[above, pos=0.15] {comprobar\_limite()} (18.8,-9.8);
-		\draw[respuesta] (18.8,-10.4) -- node[above, pos=0.85] {por debajo del límite} (4.4,-10.4);
-		\draw[mensaje] (4.4,-11.2) -- node[above, pos=0.2] {crea el préstamo} (15.4,-11.2);
-		\draw[mensaje] (15.4,-11.8) -- node[above] {guarda} (18.8,-11.8);
-		\draw[respuesta] (4.4,-12.6) -- node[above] {ficha y confirmación} (0,-12.6);
+		\draw[mensaje] (4.4,-1.8) -- node[above, pos=0.28] {¿puede prestarse?} (12.2,-1.8);
+		\draw[respuesta] (12.2,-2.4) -- node[above, pos=0.72] {sí} (4.4,-2.4);
+		\draw[respuesta] (4.4,-3.0) -- node[above] {formulario} (0,-3.0);
+		\draw[mensaje] (0,-3.8) -- node[above] {busca al socio} (4.4,-3.8);
+		\draw[respuesta] (4.4,-4.4) -- node[above] {coincidencias (JSON)} (0,-4.4);
+		\draw[mensaje] (0,-5.2) -- node[above] {confirma (POST)} (4.4,-5.2);
+		\draw[mensaje] (4.4,-5.9) -- node[above] {prestar()} (8.8,-5.9);
+		\draw[mensaje] (8.8,-6.6) -- node[above, pos=0.17] {bloquea registros} (18.8,-6.6);
+		\draw[mensaje] (8.8,-7.4) -- node[above] {¿disponible?} (12.2,-7.4);
+		\draw[respuesta] (12.2,-8.0) -- node[above] {sí} (8.8,-8.0);
+		\draw[mensaje] (8.8,-8.8) -- node[above, pos=0.26] {esta\_penalizado} (15.4,-8.8);
+		\draw[mensaje] (15.4,-9.4) -- node[above] {cuenta vencidos} (18.8,-9.4);
+		\draw[respuesta] (15.4,-10.0) -- node[above, pos=0.74] {no} (8.8,-10.0);
+		\draw[mensaje] (8.8,-10.8) -- node[above, pos=0.17] {cuenta activos} (18.8,-10.8);
+		\draw[respuesta] (18.8,-11.4) -- node[above, pos=0.83] {bajo el límite} (8.8,-11.4);
+		\draw[mensaje] (8.8,-12.2) -- node[above, pos=0.17] {guarda} (18.8,-12.2);
+		\draw[respuesta] (8.8,-12.9) -- node[above] {préstamo} (4.4,-12.9);
+		\draw[respuesta] (4.4,-13.6) -- node[above] {ficha y confirmación} (0,-13.6);
 	\end{tikzpicture}}
 	\caption{Diagrama de secuencia del préstamo de un ejemplar.}
 	\label{fig:secuencia_prestamo}
@@ -465,47 +466,38 @@ Antes de registrar el préstamo, se realizan las siguientes comprobaciones en or
 \begin{enumerate}
 	\item La obra admite préstamo: se descartan los periódicos y las revistas publicadas hace menos de 30 días.
 	\item El ejemplar no tiene ningún préstamo activo.
-	\item El socio seleccionado existe y no está penalizado.
+	\item El socio seleccionado existe, tiene la cuenta activa y no está penalizado.
 	\item El socio no ha alcanzado el límite de préstamos activos para ese tipo de obra.
 \end{enumerate}
 
-Las dos primeras se evalúan tanto al mostrar el formulario como al confirmarlo. De esta forma, se detecta si el ejemplar ha dejado de estar disponible mientras el bibliotecario buscaba al socio.
+Las dos primeras se evalúan tanto al mostrar el formulario como al confirmarlo. De esta forma, se detecta si el ejemplar ha dejado de estar disponible mientras el bibliotecario buscaba al socio. Al confirmar, las comprobaciones y el registro forman parte de una misma transacción, en la que se bloquean el ejemplar y el socio. Así, dos bibliotecarios no pueden prestar a la vez el mismo ejemplar ni superar entre ambos el límite de un socio.
 
 \subsubsection{Devolución de un ejemplar}
 
-La figura \ref{fig:secuencia_devolucion} muestra la devolución. Tras registrar la fecha, el sistema comprueba si esta supera el plazo previsto y, en tal caso, determina la penalización en función de si al socio le quedan otros préstamos vencidos.
+La figura \ref{fig:secuencia_devolucion} muestra la devolución. El sistema comprueba primero que el préstamo siga activo, para que una confirmación repetida no altere la fecha ya registrada. Si la devolución se produce fuera de plazo, anota también en el socio la fecha en la que comienza la penalización temporal. No es necesario comprobar si le quedan otros préstamos vencidos, ya que, mientras existan, la penalización se considera indefinida.
 
 \begin{figure}[htbp]
 	\centering
 	\resizebox{\textwidth}{!}{%
 	\begin{tikzpicture}
 		\foreach \x/\n in {0/{Bibliotecario}, 5/{Vista\\\texttt{devolver\_ejemplar}}, 9.8/{\texttt{Prestamo}}, 13.6/{\texttt{Socio}}, 17.4/{Base de datos}} {
-			\draw[dashed, black!50] (\x,-0.4) -- (\x,-10.9);
+			\draw[dashed, black!50] (\x,-0.4) -- (\x,-8.3);
 			\node[participante, minimum width=2.4cm] at (\x,0) {\n};
 		}
 		\draw[mensaje] (0,-1.1) -- node[above] {confirma devolución (POST)} (5,-1.1);
-		\draw[mensaje] (5,-1.8) -- node[above] {fechaDevolucion = hoy} (9.8,-1.8);
-		\draw[mensaje] (9.8,-2.4) -- node[above, pos=0.25] {guarda} (17.4,-2.4);
+		\draw[mensaje] (5,-1.8) -- node[above] {devolver()} (9.8,-1.8);
+		\draw[mensaje] (9.8,-2.4) -- node[above, pos=0.25] {bloquea el préstamo} (17.4,-2.4);
+		\draw[respuesta] (17.4,-3.0) -- node[above, pos=0.75] {sin devolver} (9.8,-3.0);
+		\draw[mensaje] (9.8,-3.7) -- node[above, pos=0.25] {guarda la fecha} (17.4,-3.7);
 		% opcional
-		\draw (3.2,-2.9) rectangle (18.9,-9.4);
-		\draw[fill=black!8] (3.2,-2.9) rectangle (4.1,-3.4);
-		\node[font=\scriptsize\bfseries] at (3.65,-3.15) {opt};
-		\node[font=\footnotesize, anchor=west] at (5.1,-3.15) {[hoy es posterior a fechaFin]};
-		\draw[mensaje] (5,-3.9) -- node[above, pos=0.28] {numCaducados} (13.6,-3.9);
-		\draw[mensaje] (13.6,-4.5) -- node[above] {cuenta vencidos} (17.4,-4.5);
-		\draw[respuesta] (13.6,-5.1) -- node[above, pos=0.72] {total} (5,-5.1);
-		% alternativa
-		\draw (3.6,-5.5) rectangle (18.5,-9.1);
-		\draw[fill=black!8] (3.6,-5.5) rectangle (4.5,-6);
-		\node[font=\scriptsize\bfseries] at (4.05,-5.75) {alt};
-		\node[font=\footnotesize, anchor=west] at (5.1,-5.75) {[total = 0]};
-		\draw[mensaje] (5,-6.5) -- node[above, pos=0.28] {penalización temporal} (13.6,-6.5);
-		\draw[mensaje] (13.6,-7.0) -- node[above] {guarda} (17.4,-7.0);
-		\draw[dashed] (3.6,-7.3) -- (18.5,-7.3);
-		\node[font=\footnotesize, anchor=west] at (5.1,-7.55) {[quedan vencidos]};
-		\draw[mensaje] (5,-8.3) -- node[above, pos=0.28] {penalización indefinida} (13.6,-8.3);
-		\draw[mensaje] (13.6,-8.8) -- node[above] {guarda} (17.4,-8.8);
-		\draw[respuesta] (5,-10.2) -- node[above] {mensaje de confirmación} (0,-10.2);
+		\draw (8.2,-4.2) rectangle (18.9,-6.4);
+		\draw[fill=black!8] (8.2,-4.2) rectangle (9.1,-4.7);
+		\node[font=\scriptsize\bfseries] at (8.65,-4.45) {opt};
+		\node[font=\footnotesize, anchor=west] at (9.9,-4.45) {[hoy es posterior a fechaFin]};
+		\draw[mensaje] (9.8,-5.4) -- node[above] {fechaPenalizacion} (13.6,-5.4);
+		\draw[mensaje] (13.6,-6.0) -- node[above] {guarda} (17.4,-6.0);
+		\draw[respuesta] (9.8,-7.0) -- node[above] {devuelto} (5,-7.0);
+		\draw[respuesta] (5,-7.7) -- node[above] {mensaje de confirmación} (0,-7.7);
 	\end{tikzpicture}}
 	\caption{Diagrama de secuencia de la devolución de un ejemplar.}
 	\label{fig:secuencia_devolucion}
@@ -533,7 +525,7 @@ La penalización es el elemento del sistema con un comportamiento más complejo,
 	\label{fig:estados_penalizacion}
 \end{figure}
 
-Los cambios que dependen del tiempo no los realiza un proceso en segundo plano, sino que el estado se recalcula cada vez que se consulta, por ejemplo al visitar el perfil del socio o al intentar registrar un préstamo. Esta solución evita depender de una tarea programada para aplicar las penalizaciones y garantiza que el valor sea correcto siempre que se necesita. En consecuencia, si un socio devuelve con retraso su único préstamo vencido sin que su estado se haya consultado entretanto, pasa directamente de no tener castigo a tener uno temporal.
+Los cambios que dependen del tiempo no los realiza un proceso en segundo plano, sino que el estado se calcula cada vez que se consulta, por ejemplo al visitar el perfil del socio o al intentar registrar un préstamo. Es indefinido si existe algún préstamo vencido sin devolver; temporal, si no lo hay pero no han transcurrido los días de castigo desde la última devolución tardía; y, en los demás casos, el socio no tiene castigo. Como solo se almacena la fecha de esa devolución, el estado no puede quedar desactualizado ni depende de una tarea programada.
 
 \section{Materialización del modelo de datos}
 \label{sec:modelo_datos}
@@ -596,7 +588,7 @@ Como resultado de la transformación, se obtiene el modelo relacional que se mue
 	\small
 	\setlength{\itemsep}{3pt}
 	\relacion{USUARIO}{id}{, username, password, first\_name, last\_name, email, date\_joined, tipo, telefono, genero}
-	\relacion{SOCIO}{usuario\_id}{, numSocio, estado\_penalizacion, fechaPenalizacion}
+	\relacion{SOCIO}{usuario\_id}{, numSocio, fechaPenalizacion}
 	\foranea{usuario\_id}{USUARIO (id)}
 	\relacion{BIBLIOTECARIO}{usuario\_id}{, numEmpleado, turno}
 	\foranea{usuario\_id}{USUARIO (id)}
@@ -643,6 +635,7 @@ La transformación no ha sido completamente directa. A continuación, se justifi
 	\item \textbf{Perfiles de usuario:} SOCIO y BIBLIOTECARIO se han relacionado con USUARIO mediante una asociación uno a uno, en lugar de heredar de él. Así, la autenticación opera sobre un único modelo, como espera Django, y el esquema resultante es equivalente al de la especialización.
 	\item \textbf{Jerarquía de categorías:} las materias y los géneros se relacionan consigo mismos, lo que permite cualquier número de niveles sin modificar el esquema. Ambos comparten comportamiento a través de una clase abstracta, que no genera ninguna tabla. Antes de guardar una categoría, se recorren sus antecesoras para impedir que se formen ciclos.
 	\item \textbf{Estado de los ejemplares:} no se almacena, sino que se obtiene de la existencia de un préstamo sin fecha de devolución. Con ello se evita que el estado y los préstamos puedan contradecirse.
+	\item \textbf{Penalización de los socios:} por el mismo motivo, SOCIO solo conserva la fecha de la última devolución fuera de plazo, a partir de la cual se calcula el estado.
 \end{itemize}
 
 \subsection{Integridad de los datos}
@@ -651,11 +644,11 @@ La integridad de la información se protege en varios niveles:
 
 \begin{itemize}
 	\item \textbf{Integridad de entidad:} todas las tablas cuentan con una clave primaria, que no admite valores nulos ni repetidos.
-	\item \textbf{Unicidad:} la signatura, el ISBN, el EAN, el nombre de usuario, el correo electrónico, el número de socio y el número de empleado son únicos. El ISSN es común a todos los números de una publicación, por lo que la restricción se aplica a su combinación con el volumen y el número en las revistas, y con el número y la edición en los periódicos. El correo se almacena en minúsculas para que dos direcciones no puedan diferenciarse solo en eso. En las materias y los géneros, el nombre no puede repetirse dentro de una misma categoría superior, lo que se garantiza con dos restricciones condicionales: una para las categorías raíz y otra para el resto.
+	\item \textbf{Unicidad:} la signatura, el ISBN, el EAN, el nombre de usuario, el correo electrónico, el número de socio y el número de empleado son únicos. El ISSN es común a todos los números de una publicación, por lo que la restricción se aplica a su combinación con el volumen y el número en las revistas, y con el número y la edición en los periódicos. El correo se almacena en minúsculas para que dos direcciones no puedan diferenciarse solo en eso. En las materias y los géneros, el nombre no puede repetirse dentro de una misma categoría superior, lo que se garantiza con dos restricciones condicionales: una para las categorías raíz y otra para el resto. Del mismo modo, otra restricción condicional impide que un ejemplar tenga más de un préstamo sin devolver.
 	\item \textbf{Formato:} el ISBN, el ISSN y el EAN pueden escribirse con guiones, pero se guardan sin ellos. Se comprueban su longitud y sus caracteres, pero no su dígito de control, para poder registrar obras cuyo código se imprimió con erratas.
 	\item \textbf{Integridad referencial:} las claves foráneas impiden hacer referencia a registros inexistentes. El comportamiento ante el borrado de un registro se ha definido según el significado de cada relación, como recoge la tabla \ref{tab:borrado}.
-	\item \textbf{Reglas de negocio:} las condiciones que dependen de varios registros o de la fecha actual, como los límites de préstamos o la disponibilidad de un ejemplar, se comprueban en la lógica de la aplicación.
-	\item \textbf{Transacciones:} el registro de una obra, sus autores y su primer ejemplar se realiza en una única transacción. Si alguno de los pasos falla, no se guarda ninguno.
+	\item \textbf{Reglas de negocio:} las condiciones que dependen de varios registros o de la fecha actual, como los límites de préstamos o la disponibilidad de un ejemplar, se comprueban en la lógica de la aplicación. Las de los préstamos se han definido en el propio modelo, por lo que se aplican también a los que se crean desde el panel de administración.
+	\item \textbf{Transacciones:} el registro de una obra, sus autores y su primer ejemplar se realiza en una única transacción. Si alguno de los pasos falla, no se guarda ninguno. Lo mismo sucede con los préstamos, las devoluciones y las prórrogas, que además bloquean los registros afectados hasta que finalizan.
 \end{itemize}
 
 \begin{table}[H]
@@ -719,7 +712,8 @@ El menú varía en función del rol. La tabla \ref{tab:mapa_navegacion} recoge l
 		& Recuperación de contraseña & \checkmark & & & \\
 		& Perfil y configuración & & \checkmark & \checkmark & \checkmark \\
 		\addlinespace
-		Préstamos & Préstamo y devolución & & & \checkmark & \checkmark \\
+		Préstamos & Listado de préstamos activos & & & \checkmark & \checkmark \\
+		& Préstamo y devolución & & & \checkmark & \checkmark \\
 		& Prórroga & & \checkmark & \checkmark & \checkmark \\
 		\addlinespace
 		Gestión & Listado y ficha de usuarios & & & \checkmark & \checkmark \\
@@ -799,7 +793,16 @@ El préstamo (figura \ref{fig:ui_prestar}) reutiliza el mismo tipo de buscador p
 	\label{fig:ui_prestar}
 \end{figure}
 
-Por último, el administrador cuenta con el panel de administración que genera Django a partir de los modelos. Este panel permite operar directamente sobre los registros y se reserva para tareas poco frecuentes, como la organización de la jerarquía de materias y géneros.
+El listado de préstamos (figura \ref{fig:ui_prestamos}) reúne todos los que siguen activos, ordenados por su fecha límite. Permite buscar por socio, obra, signatura o número de ejemplar y mostrar solo los vencidos, así como registrar devoluciones y prórrogas sin pasar por la ficha de la obra.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.8\textwidth]{imagenes/ui_prestamos}
+	\caption{Listado de préstamos activos.}
+	\label{fig:ui_prestamos}
+\end{figure}
+
+Por último, el administrador cuenta con el panel de administración que genera Django a partir de los modelos. Este panel permite operar directamente sobre los registros y se reserva para tareas poco frecuentes, como la organización de la jerarquía de materias y géneros. Las devoluciones no pueden registrarse en él, para garantizar que siempre se aplique la penalización que corresponda.
 
 \section{Relación con los requisitos no funcionales}
 \label{sec:diseno_rnf}

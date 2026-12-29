@@ -72,8 +72,15 @@ class SocioAdmin(admin.ModelAdmin):
     """Gestión de los perfiles de socio."""
 
     list_display = ['usuario', 'numSocio', 'esta_penalizado']
-    search_fields = ['usuario__username', 'numSocio']
+    list_select_related = ['usuario']
+    search_fields = [
+        'usuario__username', 'usuario__first_name', 'usuario__last_name', 'usuario__email', 'numSocio',
+    ]
     raw_id_fields = ['usuario']
+
+    def get_queryset(self, request):
+        """Carga los préstamos, necesarios para saber si el socio está penalizado."""
+        return super().get_queryset(request).prefetch_related('prestamos')
 
     @admin.display(description='Penalizado', boolean=True)
     def esta_penalizado(self, obj):

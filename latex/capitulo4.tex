@@ -91,7 +91,7 @@ Al estar tratando con un proyecto de estas dimensiones, se hace necesaria una pl
 		\addlinespace
 		\textbf{CA-05} & En el momento de la entrega física del recurso, el sistema debe registrar la fecha del día exacto en el campo de devolución. Si esta fecha es anterior o igual a la fecha límite, la transacción se considerará cerrada con éxito y el ejemplar volverá a estar disponible. \\
 		\addlinespace
-		\textbf{CA-06} & Si el sistema detecta que la devolución se realiza tarde (fecha de devolución posterior a la fecha límite), o que el plazo ha vencido sin haber devuelto el recurso, el sistema debe activar de inmediato el estado de penalización del socio y registrar la fecha del bloqueo. \\
+		\textbf{CA-06} & Si el sistema detecta que la devolución se realiza tarde (fecha de devolución posterior a la fecha límite), o que el plazo ha vencido sin haber devuelto el recurso, el sistema debe considerar penalizado al socio de inmediato y, en el caso de la devolución tardía, registrar la fecha en la que comienza la penalización temporal. \\
 		\addlinespace
 		\textbf{CA-07} & El sistema debe eliminar de forma automática y periódica los préstamos ya devueltos cuya antigüedad supere el plazo de conservación configurado, sin intervención del personal de la biblioteca. \\
 		\bottomrule
@@ -353,7 +353,7 @@ Se enumeran aquí los casos de uso desarrollados:
 	\item \textbf{CU27 -- Consultar préstamos de socio}
 	\begin{itemize}
 		\item \textbf{Actor:} Bibliotecario, Administrador.
-		\item \textbf{Descripción:} Permite al usuario consultar el historial y estado de los préstamos de un socio concreto.
+		\item \textbf{Descripción:} Permite al usuario consultar el estado de los préstamos activos, tanto los de un socio concreto como los de toda la biblioteca, y localizar los que han vencido.
 	\end{itemize}
 	
 	
@@ -662,7 +662,7 @@ acompañado de los criterios de aceptación que permiten verificar su correcta i
 	\item El plazo inicial de un préstamo es de 20 días.
 	\item Un socio puede tener como máximo 3 libros, 2 grabaciones y 1 revista prestados simultáneamente.
 	\item Los periódicos no se prestan. Las revistas publicadas hace menos de 30 días tampoco pueden prestarse.
-	\item No se pueden registrar préstamos para socios penalizados.
+	\item No se pueden registrar préstamos para socios penalizados o con la cuenta desactivada.
 	\item Una devolución tardía genera una penalización. Esta es indefinida mientras haya préstamos vencidos sin devolver y temporal cuando se devuelve el último préstamo vencido pendiente.
 	\item No se puede prorrogar un préstamo devuelto, vencido o perteneciente a un socio penalizado.
 	\item Cada préstamo admite hasta 3 prórrogas; cada una amplía el vencimiento en 5 días.
@@ -770,13 +770,13 @@ En esta sección se recogen todos estos tipos de requisitos para Liber. Se comie
 	El sistema permitirá a bibliotecarios y administradores prestar un ejemplar disponible a un socio. Antes de registrar el préstamo, comprobará que el ejemplar y el socio cumplen las condiciones establecidas.
 	
 	\item[RF-23 -- Aplicar reglas de préstamo]
-	El sistema impedirá prestar ejemplares no prestables, ejemplares ya	prestados o ejemplares a socios penalizados. También comprobará los	límites de préstamos activos por tipo de obra.
+	El sistema impedirá prestar ejemplares no prestables, ejemplares ya prestados o ejemplares a socios penalizados o con la cuenta desactivada. También comprobará los	límites de préstamos activos por tipo de obra.
 	
 	\item[RF-24 -- Registrar devolución]
 	El sistema permitirá a bibliotecarios y administradores registrar la devolución de un préstamo activo y actualizar la situación del socio cuando la devolución se produzca fuera de plazo.
 	
 	\item[RF-25 -- Consultar préstamos de un socio]
-	El sistema permitirá a bibliotecarios y administradores consultar la información de los préstamos de un socio.
+	El sistema permitirá a bibliotecarios y administradores consultar los préstamos activos de un socio. También ofrecerá un listado con todos los préstamos activos de la biblioteca, en el que se podrá buscar por socio, obra o ejemplar y mostrar solo los vencidos.
 	
 	\item[RF-26 -- Solicitar o tramitar prórroga]
 	El sistema permitirá al socio solicitar una prórroga de uno de sus préstamos y a bibliotecarios o administradores tramitarla en su nombre. Solo se aplicará si el préstamo está activo, no ha vencido, el socio no está penalizado y quedan prórrogas disponibles.
@@ -789,7 +789,7 @@ En esta sección se recogen todos estos tipos de requisitos para Liber. Se comie
 
 \begin{description}
 	\item[RF-28 -- Administrar registros]
-	El sistema permitirá al administrador realizar operaciones de consulta,	creación, modificación y eliminación sobre los registros disponibles	desde el panel de administración, incluida la gestión de la jerarquía de materias y géneros. No se podrán eliminar las obras con ejemplares prestados, las editoriales con libros ni los autores con obras.
+	El sistema permitirá al administrador realizar operaciones de consulta,	creación, modificación y eliminación sobre los registros disponibles	desde el panel de administración, incluida la gestión de la jerarquía de materias y géneros. No se podrán eliminar las obras con ejemplares prestados, las editoriales con libros ni los autores con obras. Los préstamos creados desde el panel deberán cumplir las mismas reglas que el resto, y sus devoluciones se registrarán únicamente desde la aplicación.
 \end{description}
 
 \subsubsection{Procesos automáticos}
@@ -956,7 +956,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	El sistema almacenará para cada usuario su nombre de usuario, nombre, apellidos, correo electrónico contraseña protegida, teléfono, género y tipo de usuario.
 	
 	\item[RI-02 -- Información del socio]
-	Para cada socio, el sistema conservará su número de socio, fecha de alta y estado de penalización, junto con la fecha de penalización cuando corresponda.
+	Para cada socio, el sistema conservará su número de socio, su fecha de alta y la fecha en la que comenzó su última penalización temporal. El estado de penalización no se almacenará, sino que se determinará a partir de esa fecha y de los préstamos vencidos sin devolver.
 	
 	\item[RI-03 -- Información del bibliotecario]
 	Para cada bibliotecario, el sistema conservará su número de empleado y turno de trabajo.
@@ -1388,7 +1388,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	\subsubsection{Entidad: SOCIO (Especialización de USUARIO)}
 	\begin{itemize}
 		\item\textbf{Definición:} Especialización de usuario con privilegios de préstamo.
-		\item\textbf{Reglas:} El número de socio se genera automáticamente. Un socio puede estar penalizado.
+		\item\textbf{Reglas:} El número de socio se genera automáticamente. El estado de penalización no es un atributo, ya que se calcula: es indefinida si el socio tiene algún préstamo vencido sin devolver y temporal durante los días configurados (10 por defecto) a partir de FechaPenalización.
 	\end{itemize}
 	
 	\begin{table}[H]
@@ -1404,9 +1404,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\addlinespace
 			E13.2 & NumSocio & Número identificativo del socio. & Número entero & Sí & No & Generado automáticamente. \\
 			\addlinespace
-			E13.3 & FechaPenalización & Fecha de la penalización. & Fecha & No & Sí & Formato AAAA-MM-DD. \\
-			\addlinespace
-			E13.4 & EstadoPenalización & Estado actual. & Lista de opciones & No & No & Valores: SIN, TEMP, IND. \\
+			E13.3 & FechaPenalización & Día de la última devolución fuera de plazo. & Fecha & No & Sí & Formato AAAA-MM-DD. \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}

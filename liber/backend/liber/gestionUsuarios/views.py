@@ -13,6 +13,8 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from liber.busqueda import coincide
+
 from .decorators import admin_required, bibliotecario_required, socio_required, solo_invitados
 from .forms import (
     ConfiguracionBibliotecarioForm,
@@ -119,9 +121,7 @@ def perfil_view(request):
         socio_penalizado = socio.esta_penalizado
 
     # La columna de acciones solo aparece si puede prorrogar algún préstamo
-    hay_acciones = not socio_penalizado and any(
-        not p.esta_vencido and p.prorrogasRestantes > 0 for p in prestamos_activos
-    )
+    hay_acciones = any(p.puede_prorrogarse()[0] for p in prestamos_activos)
     return render(request, 'perfil.html', {
         'prestamos_activos': prestamos_activos,
         'socio_penalizado': socio_penalizado,
@@ -143,10 +143,7 @@ def lista_usuarios(request):
     busqueda = request.GET.get('busqueda', '').strip()
     if busqueda:
         usuarios = usuarios.filter(
-            Q(username__unaccent__icontains=busqueda) |
-            Q(first_name__unaccent__icontains=busqueda) |
-            Q(last_name__unaccent__icontains=busqueda) |
-            Q(email__unaccent__icontains=busqueda)
+            coincide(busqueda, 'username', 'first_name', 'last_name', 'email')
         )
 
     return render(request, 'lista_usuarios.html', {
@@ -185,6 +182,7 @@ def detalle_usuario(request, pk):
         'prestamos_activos': prestamos_activos,
         'hoy': timezone.localdate(),
         'socio_penalizado': socio_penalizado,
+        'hay_acciones': True,
     })
 
 
@@ -322,13 +320,9 @@ def configuracion_cuenta(request):
     datos_solo_lectura = {}
     if es_socio:
         socio = usuario.socio_profile
-        penalizado = socio.esta_penalizado  # actualiza también la fecha
         datos_solo_lectura = {
             'Número de socio': socio.numSocio,
-            'Penalizado': 'Sí' if penalizado else 'No',
-            'Fecha de penalización': (
-                socio.fechaPenalizacion.strftime('%d/%m/%Y') if socio.fechaPenalizacion else '—'
-            ),
+            'Penalización': socio.estado_penalizacion.label,
         }
     elif es_bibliotecario:
         datos_solo_lectura = {'Número de empleado': usuario.bibliotecario_profile.numEmpleado}
