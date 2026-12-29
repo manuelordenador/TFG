@@ -29,11 +29,10 @@ extensions = [
 ]
 exclude_patterns = ['_build', 'api/*/modules.rst']
 
-# Archivos que no se documentan (settings.py, para no publicar nunca credenciales;
-# liber/forms.py no se usa y no se puede importar).
+# Archivos que no se documentan (settings.py, para no publicar nunca credenciales).
 EXCLUIDOS = [
     '*/migrations*', '*/tests.py',
-    'liber/settings.py', 'liber/asgi.py', 'liber/wsgi.py', 'liber/forms.py',
+    'liber/settings.py', 'liber/asgi.py', 'liber/wsgi.py',
 ]
 
 # Una entrada por aplicación. Las páginas de api/ se generan solas: no editarlas.

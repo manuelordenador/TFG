@@ -55,7 +55,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 const el = document.createElement('a');
                 el.href = '#';
                 el.className = 'list-group-item list-group-item-action';
-                el.innerHTML = `<i class="${config.icono} text-primary me-2"></i>${item[config.claveTexto]}`;
+                const icono = document.createElement('i');
+                icono.className = `${config.icono} text-primary me-2`;
+                // El texto viene de datos de usuarios: se añade como texto, nunca como HTML
+                el.append(icono, item[config.claveTexto]);
                 el.addEventListener('click', function (e) {
                     e.preventDefault();
                     agregar(item);
