@@ -21,6 +21,7 @@ class PenalizacionesSocioTests(TestCase):
     def crear_socio(self, username="socio"):
         usuario = Usuario.objects.create_user(
             username=username,
+            email=f"{username}@example.com",
             password="test-password",
             tipo=Usuario.TipoUsuario.SOCIO,
         )
@@ -45,6 +46,7 @@ class PenalizacionesSocioTests(TestCase):
     def crear_bibliotecario(self):
         return Usuario.objects.create_user(
             username="bibliotecario",
+            email="bibliotecario@example.com",
             password="test-password",
             tipo=Usuario.TipoUsuario.BIBLIOTECARIO,
         )

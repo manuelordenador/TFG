@@ -180,7 +180,7 @@ Los formularios que modifican datos terminan en una redirección cuando la opera
 
 El control de acceso se basa en el atributo \texttt{tipo} del usuario, que determina si se trata de un socio, un bibliotecario o un administrador. Se ha preferido este mecanismo al sistema de grupos y permisos de Django porque los roles del dominio son pocos, fijos y excluyentes, por lo que un único campo resulta suficiente y más fácil de comprender.
 
-La comprobación se realiza mediante decoradores, es decir, funciones que envuelven a una vista y se ejecutan antes que ella. La tabla \ref{tab:decoradores} recoge los que se emplean. El decorador destinado a los bibliotecarios admite también a los administradores, lo que traslada al código la jerarquía de actores establecida en el análisis.
+La comprobación se realiza mediante decoradores, es decir, funciones que envuelven a una vista y se ejecutan antes que ella. La tabla \ref{tab:decoradores} recoge los que se emplean. El decorador destinado a los bibliotecarios admite también a los administradores, lo que traslada al código la jerarquía de actores establecida en el análisis. Los decoradores asociados a un rol incluyen la comprobación de \texttt{login\_required}, por lo que redirigen al inicio de sesión a quien no lo haya iniciado.
 
 \begin{table}[H]
 	\centering
@@ -204,7 +204,7 @@ La comprobación se realiza mediante decoradores, es decir, funciones que envuel
 	\end{tabularx}
 \end{table}
 
-Algunas restricciones no dependen solo del rol, sino también del registro al que se accede. Así, un socio únicamente puede prorrogar sus propios préstamos, un bibliotecario solo puede modificar o eliminar cuentas de socios y ningún usuario puede eliminar su propia cuenta desde la gestión de usuarios. Estas comprobaciones se realizan dentro de la vista, una vez recuperado el registro. Por su parte, la interfaz oculta las opciones a las que el usuario no tiene acceso, si bien se trata de una medida de usabilidad: la protección efectiva reside siempre en el servidor.
+Algunas restricciones no dependen solo del rol, sino también del registro al que se accede. Así, un socio únicamente puede prorrogar sus propios préstamos, un bibliotecario solo puede modificar o eliminar cuentas de socios, ningún usuario puede eliminar su propia cuenta desde la gestión de usuarios y no se admite la baja de un socio con préstamos sin devolver o con una penalización activa. Estas comprobaciones se realizan dentro de la vista, una vez recuperado el registro. Por su parte, la interfaz oculta las opciones a las que el usuario no tiene acceso, si bien se trata de una medida de usabilidad: la protección efectiva reside siempre en el servidor.
 
 \section{Arquitectura física}
 \label{sec:arquitectura_fisica}
@@ -369,7 +369,7 @@ La figura \ref{fig:clases_prestamos} muestra las clases relativas a los usuarios
 		\node[clase] (abs) at (0,3.6) {\clase{\textit{AbstractUser} (Django)}{username: Texto\\first\_name, last\_name: Texto\\email: Texto\\password: Texto}{}};
 		\node[clase] (usu) at (0,0) {\clase{Usuario}{tipo: TipoUsuario\\telefono: Texto\\genero: Genero}{}};
 		\node[clase] (bib) at (-5.6,0) {\clase{Bibliotecario}{numEmpleado: Texto\\turno: Turno}{}};
-		\node[clase] (soc) at (0,-4.6) {\clase{Socio}{numSocio: Entero\\estado\_penalizacion: Estado\\fechaPenalizacion: Fecha\\fechaBaja: Fecha\\/numCaducados: Entero\\/esta\_penalizado: Booleano}{}};
+		\node[clase] (soc) at (0,-4.6) {\clase{Socio}{numSocio: Entero\\estado\_penalizacion: Estado\\fechaPenalizacion: Fecha\\/numCaducados: Entero\\/esta\_penalizado: Booleano}{}};
 		\node[clase] (pre) at (6.6,-4.6) {\clase{Prestamo}{fechaInicio: Fecha\\fechaFin: Fecha\\fechaDevolucion: Fecha\\fechaProrroga: Fecha\\prorrogasRestantes: Entero\\/esta\_vencido: Booleano}{aplicar\_prorroga()}};
 		\node[clase] (eje) at (6.6,0) {\clase{Ejemplar}{reservado: Booleano\\/estado: Texto}{}};
 		\draw[herencia] (usu) -- (abs);
@@ -396,7 +396,7 @@ La figura \ref{fig:secuencia_login} describe el inicio de sesión. La verificaci
 	\centering
 	\resizebox{\textwidth}{!}{%
 	\begin{tikzpicture}
-		\foreach \x/\n in {0/{Usuario}, 4/{Navegador}, 8.4/{Vista\\\texttt{login\_view}}, 12.4/{\texttt{LoginForm}}, 16.4/{Base de datos}} {
+		\foreach \x/\n in {0/{Usuario}, 4/{Navegador}, 8.4/{Vista\\\texttt{LoginView}}, 12.4/{\texttt{Authentication}\\\texttt{Form}}, 16.4/{Base de datos}} {
 			\draw[dashed, black!50] (\x,-0.4) -- (\x,-11);
 			\node[participante, minimum width=2.4cm] at (\x,0) {\n};
 		}
@@ -596,7 +596,7 @@ Como resultado de la transformación, se obtiene el modelo relacional que se mue
 	\small
 	\setlength{\itemsep}{3pt}
 	\relacion{USUARIO}{id}{, username, password, first\_name, last\_name, email, date\_joined, tipo, telefono, genero}
-	\relacion{SOCIO}{usuario\_id}{, numSocio, estado\_penalizacion, fechaPenalizacion, fechaBaja}
+	\relacion{SOCIO}{usuario\_id}{, numSocio, estado\_penalizacion, fechaPenalizacion}
 	\foranea{usuario\_id}{USUARIO (id)}
 	\relacion{BIBLIOTECARIO}{usuario\_id}{, numEmpleado, turno}
 	\foranea{usuario\_id}{USUARIO (id)}
@@ -650,7 +650,7 @@ La integridad de la información se protege en varios niveles:
 
 \begin{itemize}
 	\item \textbf{Integridad de entidad:} todas las tablas cuentan con una clave primaria, que no admite valores nulos ni repetidos.
-	\item \textbf{Unicidad:} la signatura, el ISBN, el ISSN, el EAN, el nombre de usuario, el número de socio y el número de empleado son únicos. La unicidad del correo electrónico, en cambio, se comprueba en los formularios. En las materias y los géneros, el nombre no puede repetirse dentro de una misma categoría superior, lo que se garantiza con dos restricciones condicionales: una para las categorías raíz y otra para el resto.
+	\item \textbf{Unicidad:} la signatura, el ISBN, el ISSN, el EAN, el nombre de usuario, el correo electrónico, el número de socio y el número de empleado son únicos. El correo se almacena en minúsculas para que dos direcciones no puedan diferenciarse solo en eso. En las materias y los géneros, el nombre no puede repetirse dentro de una misma categoría superior, lo que se garantiza con dos restricciones condicionales: una para las categorías raíz y otra para el resto.
 	\item \textbf{Integridad referencial:} las claves foráneas impiden hacer referencia a registros inexistentes. El comportamiento ante el borrado de un registro se ha definido según el significado de cada relación, como recoge la tabla \ref{tab:borrado}.
 	\item \textbf{Reglas de negocio:} las condiciones que dependen de varios registros o de la fecha actual, como los límites de préstamos o la disponibilidad de un ejemplar, se comprueban en la lógica de la aplicación.
 	\item \textbf{Transacciones:} el registro de una obra, sus autores y su primer ejemplar se realiza en una única transacción. Si alguno de los pasos falla, no se guarda ninguno.
@@ -665,7 +665,7 @@ La integridad de la información se protege en varios niveles:
 		\toprule
 		\textbf{Registro eliminado} & \textbf{Estrategia} & \textbf{Efecto} \\
 		\midrule
-		Usuario & \texttt{CASCADE} & Se eliminan su perfil y, si es socio, sus préstamos. \\
+		Usuario & \texttt{CASCADE} & Se eliminan su perfil y, si es socio, sus préstamos, que deben estar devueltos. \\
 		\addlinespace
 		Obra & \texttt{CASCADE} & Se eliminan sus datos específicos, sus ejemplares y los préstamos de estos. \\
 		\addlinespace

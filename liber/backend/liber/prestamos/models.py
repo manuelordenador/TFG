@@ -35,19 +35,19 @@ class Prestamo(models.Model):
     def esta_vencido(self):
         return (
             self.fechaDevolucion is None
-            and self.fechaFin < timezone.now().date()
+            and self.fechaFin < timezone.localdate()
         )
     
     def aplicar_prorroga(self):
         """Aplica una prórroga: extiende fechaFin y descuenta una prórroga."""
         self.fechaFin = self.fechaFin + timedelta(days=DIAS_PRORROGA)
-        self.fechaProrroga = timezone.now().date()
+        self.fechaProrroga = timezone.localdate()
         self.prorrogasRestantes -= 1
         self.save(update_fields=['fechaFin', 'fechaProrroga', 'prorrogasRestantes'])
 
     def save(self, *args, **kwargs):
         # Lógica de fechas y prórrogas
         if not self.fechaFin:
-            inicio = self.fechaInicio or timezone.now().date()
+            inicio = self.fechaInicio or timezone.localdate()
             self.fechaFin = inicio + timedelta(days=DIAS_PRESTAMO)
         super().save(*args, **kwargs)

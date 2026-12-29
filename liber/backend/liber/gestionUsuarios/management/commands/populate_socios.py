@@ -1,4 +1,5 @@
-# gestionUsuarios/management/commands/populate_socios.py
+"""Comando ``populate_socios``: crea socios de prueba."""
+
 from django.core.management.base import BaseCommand
 from faker import Faker
 import random
@@ -6,9 +7,18 @@ from django.contrib.auth.hashers import make_password
 from gestionUsuarios.models import Usuario, Socio
 
 class Command(BaseCommand):
+    """
+    Crea socios con datos ficticios y la contraseña ``password123``.
+
+    Uso::
+
+        python manage.py populate_socios --numero 50
+    """
+
     help = 'Puebla la tabla de socios con datos de prueba'
 
     def add_arguments(self, parser):
+        """Define la opción ``--numero``."""
         parser.add_argument(
             '--numero',
             type=int,
@@ -17,6 +27,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """Crea los usuarios y su perfil de socio."""
         n = options['numero']
         fake = Faker('es_ES')
         
@@ -29,7 +40,7 @@ class Command(BaseCommand):
                 username=f"socio_{i+1:04d}",
                 first_name=fake.first_name(),
                 last_name=fake.last_name(),
-                email=fake.email(),
+                email=fake.unique.email(),
                 password=make_password('password123'),
                 tipo=Usuario.TipoUsuario.SOCIO,
                 telefono=fake.numerify('6#########'),
@@ -45,7 +56,6 @@ class Command(BaseCommand):
             socio = Socio(
                 usuario=usuario,
                 numSocio=None,  # Se genera automáticamente
-                fechaBaja=None,
             )
             socio.save()
         

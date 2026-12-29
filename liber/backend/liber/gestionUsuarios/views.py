@@ -1,79 +1,102 @@
 """
-Documento base de vistas de la gestión de usuarios.
+Vistas de usuarios.
+
+El inicio y cierre de sesión y la gestión de contraseñas no están aquí: usan las
+vistas de Django, configuradas en :mod:`gestionUsuarios.urls`.
 """
-from django.shortcuts import get_object_or_404, render, redirect
-from django.db.models import Q
+
 from django.contrib import messages
-from django.core.paginator import Paginator
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from .decorators import admin_required, bibliotecario_required, socio_required
-from .decorators import bibliotecario_required, solo_invitados
+
+from .decorators import admin_required, bibliotecario_required, socio_required, solo_invitados
+from .forms import (
+    ConfiguracionBibliotecarioForm,
+    ConfiguracionCuentaForm,
+    RegistroBibliotecarioForm,
+    RegistroSocioForm,
+    UsuarioEditForm,
+)
 from .models import Usuario
-from .forms import *
+
 
 def _procesar_registro_socio(request, template_name, on_success):
     """
-    Lógica común para crear un socio.
-    
+    Lógica común del registro público y del alta por el personal.
+
     Args:
-        request: HttpRequest
-        template_name: ruta del template a renderizar
-        on_success: callable(usuario) → HttpResponse a devolver tras guardar
-    
+        request (HttpRequest): Petición recibida.
+        template_name (str): Plantilla del formulario.
+        on_success (Callable): Recibe el usuario creado y devuelve la respuesta.
+
     Returns:
-        HttpResponse
+        HttpResponse: Respuesta de ``on_success`` o el formulario.
     """
     if request.method == 'POST':
         form = RegistroSocioForm(request.POST)
         if form.is_valid():
-            usuario = form.save()
-            return on_success(usuario)
-        else:
-            messages.error(request, 'Por favor corrige los errores del formulario.')
+            return on_success(form.save())
+        messages.error(request, 'Por favor corrige los errores del formulario.')
     else:
         form = RegistroSocioForm()
-    
+
     return render(request, template_name, {'form': form})
+
+
+def _usuarios_visibles(usuario):
+    """
+    Usuarios que puede consultar otro usuario del personal.
+
+    El administrador los ve a todos; el bibliotecario, a todos menos a los
+    administradores.
+    """
+    if usuario.tipo == Usuario.TipoUsuario.ADMIN:
+        return Usuario.objects.all()
+    return Usuario.objects.exclude(Q(tipo=Usuario.TipoUsuario.ADMIN) | Q(is_superuser=True))
+
+
+def _puede_gestionar(gestor, usuario):
+    """Indica si ``gestor`` puede editar o eliminar a ``usuario``."""
+    return gestor.tipo == Usuario.TipoUsuario.ADMIN or usuario.tipo == Usuario.TipoUsuario.SOCIO
+
+
+def _prestamos_activos(socio):
+    """Préstamos sin devolver de un socio, primero los que antes vencen."""
+    return socio.prestamos.filter(
+        fechaDevolucion__isnull=True,
+    ).select_related('ejemplar__obra').order_by('fechaFin')
+
 
 @solo_invitados
 def registro_view(request):
-    """Registro público: el propio usuario se da de alta y queda logueado."""
-    
+    """Registro público: crea la cuenta de socio e inicia su sesión."""
+
     def on_success(usuario):
         login(request, usuario)
         messages.success(request, '¡Bienvenido a Liber!')
         return redirect('home')
-    
-    return _procesar_registro_socio(
-        request,
-        template_name='registro.html',
-        on_success=on_success,
-    )
+
+    return _procesar_registro_socio(request, 'registro.html', on_success)
 
 
-@login_required
 @bibliotecario_required
 def alta_socio_view(request):
-    """Alta de socio por bibliotecario/admin."""
-    
+    """Alta de un socio por un bibliotecario o un administrador."""
+
     def on_success(usuario):
-        messages.success(
-            request,
-            f'Socio {usuario.get_full_name() or usuario.username} creado correctamente.'
-        )
+        messages.success(request, f'Socio {usuario.get_full_name()} creado correctamente.')
         return redirect('gestionUsuarios:lista_usuarios')
-    
-    return _procesar_registro_socio(
-        request,
-        template_name='alta_socio.html',
-        on_success=on_success,
-    )
-    
-@login_required
+
+    return _procesar_registro_socio(request, 'alta_socio.html', on_success)
+
+
 @admin_required
 def crear_bibliotecario_view(request):
+    """Alta de un bibliotecario por un administrador."""
     if request.method == 'POST':
         form = RegistroBibliotecarioForm(request.POST)
         if form.is_valid():
@@ -84,268 +107,237 @@ def crear_bibliotecario_view(request):
         form = RegistroBibliotecarioForm()
     return render(request, 'crear_bibliotecario.html', {'form': form})
 
-@solo_invitados
-def login_view(request):
-    if request.method == 'POST':
-        form = LoginForm(request, data=request.POST)
-        # si los campos que ha introducido el usuario son válidos:
-        if form.is_valid():
-            usuario = form.get_user()
-            login(request, usuario)
-            return redirect('home') 
-    else:
-        form = LoginForm()
-    return render(request, 'login.html', {'form': form})
-
-@login_required
-def logout_view(request):
-    logout(request)
-    messages.info(request, "logout OK")
-    return redirect('gestionUsuarios:login')
 
 @login_required
 def perfil_view(request):
-    """Vista del perfil del usuario logueado."""
-    usuario = request.user
-    
+    """Perfil del usuario y, si es socio, sus préstamos activos."""
     prestamos_activos = []
-    if hasattr(usuario, 'socio_profile'):
-        from prestamos.models import Prestamo
-        prestamos_activos = Prestamo.objects.filter(
-            socio=usuario.socio_profile,
-            fechaDevolucion__isnull=True,
-        ).select_related('ejemplar__obra').order_by('fechaFin')
+    socio_penalizado = False
+    if hasattr(request.user, 'socio_profile'):
+        socio = request.user.socio_profile
+        prestamos_activos = _prestamos_activos(socio)
+        socio_penalizado = socio.esta_penalizado
 
-    socio_penalizado = (
-        usuario.socio_profile.esta_penalizado
-        if hasattr(usuario, 'socio_profile')
-        else False
+    # La columna de acciones solo aparece si puede prorrogar algún préstamo
+    hay_acciones = not socio_penalizado and any(
+        not p.esta_vencido and p.prorrogasRestantes > 0 for p in prestamos_activos
     )
-    hay_acciones = any(
-        not socio_penalizado and not p.esta_vencido and p.prorrogasRestantes > 0
-        for p in prestamos_activos
-    )
-    context = {
+    return render(request, 'perfil.html', {
         'prestamos_activos': prestamos_activos,
         'socio_penalizado': socio_penalizado,
         'hay_acciones': hay_acciones,
-    }
-    return render(request, 'perfil.html', context)
+    })
 
-@login_required
+
 @bibliotecario_required
 def lista_usuarios(request):
-    """Vista para obtener todos los usuarios"""
-    # los admins pueden ver todos los usuarios
-    if request.user.tipo == 'ADMIN':
-        usuarios = Usuario.objects.all()
-    else:
-        usuarios = Usuario.objects.exclude(is_superuser=True)
-    
-    # Búsqueda
-    busqueda = request.GET.get('busqueda', '')
+    """
+    Lista paginada de usuarios.
+
+    El parámetro ``busqueda`` filtra por usuario, nombre, apellidos o correo, sin
+    distinguir mayúsculas ni tildes.
+    """
+    usuarios = _usuarios_visibles(request.user).order_by('username')
+    total_usuarios = usuarios.count()
+
+    busqueda = request.GET.get('busqueda', '').strip()
     if busqueda:
         usuarios = usuarios.filter(
-            Q(username__icontains=busqueda) |
-            Q(first_name__icontains=busqueda) |
-            Q(last_name__icontains=busqueda) |
-            Q(email__icontains=busqueda)
+            Q(username__unaccent__icontains=busqueda) |
+            Q(first_name__unaccent__icontains=busqueda) |
+            Q(last_name__unaccent__icontains=busqueda) |
+            Q(email__unaccent__icontains=busqueda)
         )
-    
-    # Paginación
-    paginator = Paginator(usuarios, 10)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
-    
-    context = {
-        'page_obj': page_obj,
-        'busqueda': busqueda,
-        'total_usuarios': Usuario.objects.exclude(is_superuser=True).count(),
-        'titulo': 'Gestión de Usuarios',
-    }
-    return render(request, 'lista_usuarios.html', context)
 
-@login_required
+    return render(request, 'lista_usuarios.html', {
+        'page_obj': Paginator(usuarios, 10).get_page(request.GET.get('page')),
+        'busqueda': busqueda,
+        'total_usuarios': total_usuarios,
+        'titulo': 'Gestión de Usuarios',
+    })
+
+
 @bibliotecario_required
 def detalle_usuario(request, pk):
-    """Vista para ver información de usuario específico"""
-    usuario = get_object_or_404(Usuario, pk=pk)
-    
-    # Obtener el perfil específico según el tipo
+    """
+    Ficha de un usuario, con los datos de su perfil.
+
+    Args:
+        request (HttpRequest): Petición recibida.
+        pk (int): Identificador del usuario.
+    """
+    usuario = get_object_or_404(_usuarios_visibles(request.user), pk=pk)
+
     perfil = None
-    if hasattr(usuario, 'socio_profile'):
-        perfil = usuario.socio_profile
-    elif hasattr(usuario, 'bibliotecario_profile'):
-        perfil = usuario.bibliotecario_profile
-    
     prestamos_activos = []
-    if perfil and usuario.tipo == 'SOCIO':
-        # evitar import circular
-        from prestamos.models import Prestamo
-        prestamos_activos = Prestamo.objects.filter(
-            socio=perfil,
-            fechaDevolucion__isnull=True,
-        ).select_related('ejemplar__obra').order_by('fechaFin')
-    
-    context = {
+    socio_penalizado = False
+    if usuario.tipo == Usuario.TipoUsuario.SOCIO:
+        perfil = getattr(usuario, 'socio_profile', None)
+        if perfil:
+            prestamos_activos = _prestamos_activos(perfil)
+            socio_penalizado = perfil.esta_penalizado
+    elif usuario.tipo == Usuario.TipoUsuario.BIBLIOTECARIO:
+        perfil = getattr(usuario, 'bibliotecario_profile', None)
+
+    return render(request, 'detalle_usuario.html', {
         'usuario': usuario,
         'perfil': perfil,
         'prestamos_activos': prestamos_activos,
-        'hoy': timezone.now().date(),
-        'socio_penalizado': (
-            perfil.esta_penalizado
-            if perfil and usuario.tipo == 'SOCIO'
-            else False
-        ),
-    }
-    return render(request, 'detalle_usuario.html', context)
+        'hoy': timezone.localdate(),
+        'socio_penalizado': socio_penalizado,
+    })
 
-@login_required
-@bibliotecario_required 
+
+@bibliotecario_required
 def editar_usuario(request, pk):
-    """Vista de edición de usuario con control de permisos"""
-    usuario_a_editar = get_object_or_404(Usuario, pk=pk)
-    
-    if request.user.tipo == 'ADMIN':
-        pass  # ADMIN edita a cualquiera
-    elif request.user.tipo == 'BIBLIOTECARIO':
-        if usuario_a_editar.tipo != 'SOCIO':
-            messages.error(request, 'Los bibliotecarios solo pueden editar socios.')
-            return redirect('gestionUsuarios:lista_usuarios')
-    else:
-        messages.error(request, 'No tienes permiso para editar usuarios.')
+    """
+    Edición de los datos de un usuario.
+
+    El bibliotecario solo puede editar socios. Nadie puede desactivar aquí su
+    propia cuenta.
+
+    Args:
+        request (HttpRequest): Petición recibida.
+        pk (int): Identificador del usuario.
+    """
+    usuario = get_object_or_404(_usuarios_visibles(request.user), pk=pk)
+    if not _puede_gestionar(request.user, usuario):
+        messages.error(request, 'Los bibliotecarios solo pueden editar socios.')
         return redirect('gestionUsuarios:lista_usuarios')
 
+    form = UsuarioEditForm(request.POST or None, instance=usuario)
+    form.fields['is_active'].disabled = usuario == request.user
+
     if request.method == 'POST':
-        form = UsuarioEditForm(request.POST, instance=usuario_a_editar)
         if form.is_valid():
             form.save()
-            messages.success(request, f'Usuario {usuario_a_editar.username} actualizado correctamente.')
-            return redirect('gestionUsuarios:detalle_usuario', pk=usuario_a_editar.pk)
-        else:
-            messages.error(request, 'Por favor corrige los errores del formulario.')
-    else:
-        form = UsuarioEditForm(instance=usuario_a_editar)
+            messages.success(request, f'Usuario {usuario.username} actualizado correctamente.')
+            return redirect('gestionUsuarios:detalle_usuario', pk=usuario.pk)
+        messages.error(request, 'Por favor corrige los errores del formulario.')
 
-    return render(request, 'editar_usuario.html', {
-        'form': form,
-        'usuario': usuario_a_editar,
-    })
+    return render(request, 'editar_usuario.html', {'form': form, 'usuario': usuario})
 
-@login_required
-@bibliotecario_required  # Solo bibliotecarios y admins 
+
+@bibliotecario_required
 def eliminar_usuario(request, pk):
-    usuario_a_eliminar = get_object_or_404(Usuario, pk=pk)
+    """
+    Eliminación de un usuario, previa confirmación.
 
-    # Si el usuario logueado es ADMIN puede eliminar a cualquiera
-    # Si es BIBLIOTECARIO solo puede eliminar SOCIOS
-    if request.user.tipo == 'ADMIN':
-        pass
-    elif request.user.tipo == 'BIBLIOTECARIO':
-        if usuario_a_eliminar.tipo != 'SOCIO':
-            messages.error(request, 'Los bibliotecarios solo pueden eliminar socios.')
-            return redirect('gestionUsuarios:lista_usuarios')
-    else:
-        messages.error(request, 'No tienes permiso para eliminar usuarios.')
+    El bibliotecario solo puede eliminar socios y nadie puede eliminarse a sí
+    mismo. Un socio debe cumplir además
+    :meth:`~gestionUsuarios.models.Socio.puede_darse_de_baja`.
+
+    Args:
+        request (HttpRequest): Petición recibida.
+        pk (int): Identificador del usuario.
+    """
+    usuario = get_object_or_404(_usuarios_visibles(request.user), pk=pk)
+    if not _puede_gestionar(request.user, usuario):
+        messages.error(request, 'Los bibliotecarios solo pueden eliminar socios.')
         return redirect('gestionUsuarios:lista_usuarios')
-    
-    # Prevenir autoeliminación de usuario
-    if request.user.pk == usuario_a_eliminar.pk:
+
+    if usuario == request.user:
         messages.error(request, 'No puedes eliminarte a ti mismo.')
         return redirect('gestionUsuarios:lista_usuarios')
-    
-    # eliminación de usuario
+
+    if hasattr(usuario, 'socio_profile'):
+        puede, motivo = usuario.socio_profile.puede_darse_de_baja()
+        if not puede:
+            messages.error(request, motivo)
+            return redirect('gestionUsuarios:detalle_usuario', pk=usuario.pk)
+
     if request.method == 'POST':
-        nombre_usuario = usuario_a_eliminar.get_full_name() or usuario_a_eliminar.username
-        usuario_a_eliminar.delete()
-        messages.success(request, f'Usuario {nombre_usuario} eliminado correctamente.')
+        nombre = usuario.get_full_name() or usuario.username
+        usuario.delete()
+        messages.success(request, f'Usuario {nombre} eliminado correctamente.')
         return redirect('gestionUsuarios:lista_usuarios')
-    
+
     return render(request, 'eliminar_usuario.html', {
-        'usuario': usuario_a_eliminar,
-        'titulo': 'Confirmar eliminación'
+        'usuario': usuario,
+        'titulo': 'Confirmar eliminación',
     })
-    
-@login_required
+
+
 @socio_required
 def baja_cuenta(request):
-    if request.method == 'POST':
-        usuario = request.user
-        logout(request)
-        usuario.delete()
-        return redirect('home')
-    
-    return redirect('gestionUsuarios:configuracion_cuenta')
+    """
+    Baja del propio socio: elimina su cuenta y cierra la sesión.
+
+    Solo se admite por POST y si cumple
+    :meth:`~gestionUsuarios.models.Socio.puede_darse_de_baja`.
+    """
+    if request.method != 'POST':
+        return redirect('gestionUsuarios:configuracion_cuenta')
+
+    usuario = request.user
+    if hasattr(usuario, 'socio_profile'):
+        puede, motivo = usuario.socio_profile.puede_darse_de_baja()
+        if not puede:
+            messages.error(request, motivo)
+            return redirect('gestionUsuarios:configuracion_cuenta')
+
+    logout(request)
+    usuario.delete()
+    messages.success(request, 'Tu cuenta se ha eliminado correctamente.')
+    return redirect('home')
+
 
 @login_required
 def configuracion_cuenta(request):
     """
-    Vista para que cualquier usuario autenticado (socio, bibliotecario o admin)
-    edite sus datos personales. Los campos específicos se muestran según el tipo.
+    Edición de los datos personales de cualquier usuario.
+
+    El bibliotecario puede cambiar además su turno. Los datos que asigna el
+    sistema se muestran como solo lectura.
     """
     usuario = request.user
-
     es_bibliotecario = (
-        usuario.tipo == 'BIBLIOTECARIO'
+        usuario.tipo == Usuario.TipoUsuario.BIBLIOTECARIO
         and hasattr(usuario, 'bibliotecario_profile')
     )
     es_socio = (
-        usuario.tipo == 'SOCIO'
+        usuario.tipo == Usuario.TipoUsuario.SOCIO
         and hasattr(usuario, 'socio_profile')
     )
-    es_admin = usuario.tipo == 'ADMIN'
+
+    datos = request.POST or None
+    form = ConfiguracionCuentaForm(datos, instance=usuario)
+    form_bibliotecario = None
+    if es_bibliotecario:
+        form_bibliotecario = ConfiguracionBibliotecarioForm(
+            datos, instance=usuario.bibliotecario_profile
+        )
 
     if request.method == 'POST':
-        form = ConfiguracionCuentaBaseForm(request.POST, instance=usuario)
-
-        form_bibliotecario = None
-        if es_bibliotecario:
-            form_bibliotecario = ConfiguracionBibliotecarioForm(
-                request.POST,
-                instance=usuario.bibliotecario_profile
-            )
-
-        # Validar todos los formularios que existan
-        forms_validos = form.is_valid()
-        if form_bibliotecario is not None:
-            forms_validos = forms_validos and form_bibliotecario.is_valid()
-
-        if forms_validos:
-            form.save()
-            if form_bibliotecario is not None:
-                form_bibliotecario.save()
+        formularios = [f for f in (form, form_bibliotecario) if f is not None]
+        # lista y no generador: así se validan todos y se muestran todos los errores
+        if all([f.is_valid() for f in formularios]):
+            for formulario in formularios:
+                formulario.save()
             messages.success(request, 'Tus datos se han actualizado correctamente.')
             return redirect('gestionUsuarios:configuracion_cuenta')
-        else:
-            messages.error(request, 'Por favor corrige los errores del formulario.')
-    else:
-        form = ConfiguracionCuentaBaseForm(instance=usuario)
-        form_bibliotecario = None
-        if es_bibliotecario:
-            form_bibliotecario = ConfiguracionBibliotecarioForm(
-                instance=usuario.bibliotecario_profile
-            )
+        messages.error(request, 'Por favor corrige los errores del formulario.')
 
-    # Datos de solo lectura según tipo (para mostrarlos en el template)
+    # Datos de solo lectura según el tipo
     datos_solo_lectura = {}
     if es_socio:
-        perfil = usuario.socio_profile
+        socio = usuario.socio_profile
+        penalizado = socio.esta_penalizado  # actualiza también la fecha
         datos_solo_lectura = {
-            'Número de socio': perfil.numSocio,
-            'Penalizado': 'Sí' if perfil.esta_penalizado else 'No',
-            'Fecha de penalización': perfil.fechaPenalizacion.strftime('%d/%m/%Y') if perfil.fechaPenalizacion else '—',
+            'Número de socio': socio.numSocio,
+            'Penalizado': 'Sí' if penalizado else 'No',
+            'Fecha de penalización': (
+                socio.fechaPenalizacion.strftime('%d/%m/%Y') if socio.fechaPenalizacion else '—'
+            ),
         }
     elif es_bibliotecario:
-        perfil = usuario.bibliotecario_profile
-        datos_solo_lectura = {
-            'Número de empleado': perfil.numEmpleado,
-        }
+        datos_solo_lectura = {'Número de empleado': usuario.bibliotecario_profile.numEmpleado}
 
     return render(request, 'configuracion_cuenta.html', {
         'form': form,
         'form_bibliotecario': form_bibliotecario,
         'es_bibliotecario': es_bibliotecario,
         'es_socio': es_socio,
-        'es_admin': es_admin,
+        'es_admin': usuario.tipo == Usuario.TipoUsuario.ADMIN,
         'datos_solo_lectura': datos_solo_lectura,
     })

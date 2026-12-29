@@ -60,7 +60,7 @@ def prestar_ejemplar(request, pk):
             return render(request, 'prestar_ejemplar.html', {'ejemplar': ejemplar})
 
         # 5. Crear el préstamo
-        hoy = timezone.now().date()
+        hoy = timezone.localdate()
         Prestamo.objects.create(
             socio=socio,
             ejemplar=ejemplar,
@@ -131,7 +131,7 @@ def devolver_ejemplar(request, pk):
         return _redirect_back('catalogo:detalle_obra', pk=prestamo.ejemplar.obra.pk)
 
     if request.method == 'POST':
-        hoy = timezone.now().date()
+        hoy = timezone.localdate()
 
         prestamo.fechaDevolucion = hoy
         prestamo.save()
@@ -160,7 +160,7 @@ def prorrogar_prestamo(request, pk):
     """
     prestamo = get_object_or_404(Prestamo, pk=pk)
     socio = prestamo.socio
-    hoy = timezone.now().date()
+    hoy = timezone.localdate()
 
     # 1. Permisos: el socio dueño, un bibliotecario o un admin
     es_dueno = (request.user.tipo == 'SOCIO'

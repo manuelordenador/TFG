@@ -19,7 +19,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         dias = options['dias']
-        limite = timezone.now().date() - timedelta(days=dias)
+        limite = timezone.localdate() - timedelta(days=dias)
 
         # Solo borra los que YA están devueltos y son antiguos
         qs = Prestamo.objects.filter(

@@ -44,13 +44,7 @@
 
               <dt class="col-sm-4">Género</dt>
               <dd class="col-sm-8">
-                {% if usuario.genero == 0 %}
-                  Hombre
-                {% elif usuario.genero == 1 %}
-                  Mujer
-                {% else %}
-                  -
-                {% endif %}
+                {{ usuario.genero_display }}
               </dd>
 
               <dt class="col-sm-4">Tipo</dt>
@@ -125,9 +119,6 @@
 
                   <dt class="col-sm-5">Miembro desde</dt>
                   <dd class="col-sm-7">{{ perfil.usuario.date_joined|date:'d/m/Y' }}</dd>
-
-                  <dt class="col-sm-5">Fecha Baja</dt>
-                  <dd class="col-sm-7">{{ perfil.fechaBaja|default:'-' }}</dd>
                 </dl>
                 
               {% elif usuario.tipo == 'BIBLIOTECARIO' %}
@@ -136,7 +127,7 @@
                   <dd class="col-sm-7">{{ perfil.numEmpleado|default:'-' }}</dd>
 
                   <dt class="col-sm-5">Turno</dt>
-                  <dd class="col-sm-7">{{ perfil.turno|default:'-' }}</dd>
+                  <dd class="col-sm-7">{{ perfil.get_turno_display|default:'-' }}</dd>
                 </dl>
               {% else %}
                 <p class="text-muted">No hay datos adicionales para este tipo de usuario.</p>

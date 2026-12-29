@@ -257,7 +257,7 @@ Se enumeran aquí los casos de uso desarrollados:
 	\item \textbf{CU11 -- Darse de baja}
 	\begin{itemize}
 		\item \textbf{Actor:} Socio.
-		\item \textbf{Descripción:} Permite al socio solicitar la eliminación o desactivación de su cuenta en el sistema. Extiende de la visualización de la información personal.
+		\item \textbf{Descripción:} Permite al socio solicitar la eliminación de su cuenta en el sistema, siempre que no tenga préstamos sin devolver ni una penalización activa. Extiende de la visualización de la información personal.
 	\end{itemize}
 	
 	\item \textbf{CU12 -- Ver socios}
@@ -724,7 +724,7 @@ En esta sección se recogen todos estos tipos de requisitos para Liber. Se comie
 	El sistema permitirá al socio consultar sus préstamos activos, sus fechas de vencimiento y su estado de penalización.
 	
 	\item[RF-12 -- Solicitar baja]
-	El sistema permitirá al socio solicitar la eliminación de su cuenta.
+	El sistema permitirá al socio solicitar la eliminación de su cuenta, salvo que tenga préstamos sin devolver o una penalización activa.
 \end{description}
 
 \subsubsection{Gestión de usuarios}
@@ -744,7 +744,7 @@ En esta sección se recogen todos estos tipos de requisitos para Liber. Se comie
 	
 	\item[RF-17 -- Eliminar cuentas]
 	El sistema permitirá a los bibliotecarios eliminar cuentas de socios y al administrador eliminar cuentas de cualquier tipo, excepto la suya
-	propia.
+	propia. No se podrá eliminar a un socio con préstamos sin devolver o con una penalización activa.
 \end{description}
 
 \subsubsection{Gestión del catálogo y los ejemplares}
@@ -956,7 +956,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	El sistema almacenará para cada usuario su nombre de usuario, nombre, apellidos, correo electrónico contraseña protegida, teléfono, género y tipo de usuario.
 	
 	\item[RI-02 -- Información del socio]
-	Para cada socio, el sistema conservará su número de socio, fecha de alta o baja y estado  penalización, junto con la fecha de penalización cuando corresponda.
+	Para cada socio, el sistema conservará su número de socio, fecha de alta y estado de penalización, junto con la fecha de penalización cuando corresponda.
 	
 	\item[RI-03 -- Información del bibliotecario]
 	Para cada bibliotecario, el sistema conservará su número de empleado y turno de trabajo.
@@ -1408,9 +1408,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\addlinespace
 			E13.3 & FechaPenalización & Fecha de la penalización. & Fecha & No & Sí & Formato AAAA-MM-DD. \\
 			\addlinespace
-			E13.4 & FechaBaja & Fecha de baja del socio. & Fecha & No & Sí & Formato AAAA-MM-DD. \\
-			\addlinespace
-			E13.5 & EstadoPenalización & Estado actual. & Lista de opciones & No & No & Valores: SIN, TEMP, IND. \\
+			E13.4 & EstadoPenalización & Estado actual. & Lista de opciones & No & No & Valores: SIN, TEMP, IND. \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}

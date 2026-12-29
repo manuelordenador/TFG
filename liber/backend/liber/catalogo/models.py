@@ -49,7 +49,7 @@ class Obra(models.Model):
         if self.tipo == 'REVISTA':
             if not self.fechaPublicacion:
                 return False, 'La revista no tiene fecha de publicación registrada.'
-            dias = (timezone.now().date() - self.fechaPublicacion).days
+            dias = (timezone.localdate() - self.fechaPublicacion).days
             if dias < 30:
                 return False, f'La revista se publicó hace {dias} día(s) (mínimo 30).'
         

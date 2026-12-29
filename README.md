@@ -22,6 +22,7 @@ Antes de arrancar, revisa como mínimo:
 - `STATIC_ROOT`: en producción debe coincidir con la ruta del volumen de archivos estáticos (`/vol/web/static` en la configuración actual).
 - `EMAIL_HOST_USER` y `EMAIL_HOST_PASSWORD`: son las credenciales SMTP. Si usas Gmail, utiliza una contraseña de aplicación, no la contraseña habitual de la cuenta.
 - `PGADMIN_DEFAULT_EMAIL` y `PGADMIN_DEFAULT_PASSWORD`: solo corresponden a pgAdmin de desarrollo; no publiques sus credenciales ni expongas pgAdmin en producción.
+- `ADMIN_PASSWORD`: contraseña del usuario `admin` que se crea al poblar la base de datos. Si está vacía, es `admin` con `DEBUG=True` y no se crea con `DEBUG=False`; en ese caso puede crearse con `python manage.py createsuperuser`.
 
 Algunas variables del ejemplo tienen alternativas comentadas. Descomenta y utiliza solo la opción correspondiente a tu entorno; no dejes valores de ejemplo ni dos valores activos para la misma variable.
 

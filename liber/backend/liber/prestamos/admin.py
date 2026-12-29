@@ -84,7 +84,7 @@ class PrestamoAdmin(admin.ModelAdmin):
         if obj.fechaDevolucion:
             return '✅ Devuelto'
         
-        hoy = timezone.now().date()
+        hoy = timezone.localdate()
         if obj.fechaFin < hoy:
             return '🔴 Vencido'
         
