@@ -1,0 +1,5 @@
+# Dependencias para generar la documentación (no se instalan en los contenedores)
+-r ../liber/backend/requirements.txt
+Sphinx>=8.2
+sphinx-markdown-builder
+sphinx-rtd-theme

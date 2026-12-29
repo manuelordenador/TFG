@@ -1,29 +1,32 @@
 \babel@toc {spanish}{}\relax 
-\contentsline {chapter}{\numberline {1}Introducción}{6}{chapter.1}%
-\contentsline {section}{\numberline {1.1}Estructura del documento (COMPLETAR CUANDO ESTÉ LA DOCUMENTACIÓN)}{6}{section.1.1}%
-\contentsline {section}{\numberline {1.2}Prólogo}{6}{section.1.2}%
-\contentsline {section}{\numberline {1.3}Motivación}{7}{section.1.3}%
-\contentsline {section}{\numberline {1.4}Objetivos generales del trabajo}{7}{section.1.4}%
-\contentsline {section}{\numberline {1.5}Alcance de la aplicación}{8}{section.1.5}%
-\contentsline {subsection}{\numberline {1.5.1}Alcance del producto: funcionalidades incluidas}{9}{subsection.1.5.1}%
-\contentsline {subsection}{\numberline {1.5.2}Fuera del alcance: funcionalidades excluidas}{10}{subsection.1.5.2}%
-\contentsline {subsection}{\numberline {1.5.3}Alcance del proyecto: condicionantes}{10}{subsection.1.5.3}%
-\contentsline {subsection}{\numberline {1.5.4}Definición de siglas y abreviaturas}{11}{subsection.1.5.4}%
-\contentsline {chapter}{\numberline {2}Planificación}{13}{chapter.2}%
-\contentsline {section}{\numberline {2.1}Metodología de trabajo}{13}{section.2.1}%
-\contentsline {section}{\numberline {2.2}Condicionantes y riesgos}{14}{section.2.2}%
-\contentsline {section}{\numberline {2.3}Estimación del esfuerzo}{15}{section.2.3}%
-\contentsline {subsection}{\numberline {2.3.1}Puntos de caso de uso sin ajustar}{16}{subsection.2.3.1}%
-\contentsline {subsection}{\numberline {2.3.2}Factores de ajuste}{17}{subsection.2.3.2}%
-\contentsline {subsection}{\numberline {2.3.3}Esfuerzo estimado}{18}{subsection.2.3.3}%
-\contentsline {section}{\numberline {2.4}Planificación temporal}{18}{section.2.4}%
-\contentsline {subsection}{\numberline {2.4.1}Planificación temporal inicial}{18}{subsection.2.4.1}%
-\contentsline {subsection}{\numberline {2.4.2}Seguimiento del proyecto}{20}{subsection.2.4.2}%
-\contentsline {section}{\numberline {2.5}Presupuesto económico}{20}{section.2.5}%
-\contentsline {subsection}{\numberline {2.5.1}Recursos humanos}{20}{subsection.2.5.1}%
-\contentsline {subsection}{\numberline {2.5.2}Hardware y software}{21}{subsection.2.5.2}%
-\contentsline {subsection}{\numberline {2.5.3}Costes indirectos}{21}{subsection.2.5.3}%
-\contentsline {subsection}{\numberline {2.5.4}Presupuesto total}{22}{subsection.2.5.4}%
-\contentsline {subsection}{\numberline {2.5.5}Comparativa entre modelos de estimación}{22}{subsection.2.5.5}%
-\contentsline {section}{\numberline {2.6}Balance final}{23}{section.2.6}%
-\contentsline {chapter}{Bibliografía}{25}{chapter*.4}%
+\contentsline {chapter}{\numberline {1}Diseño de la aplicación}{6}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Arquitectura lógica}{6}{section.1.1}%
+\contentsline {subsection}{\numberline {1.1.1}Organización en capas}{6}{subsection.1.1.1}%
+\contentsline {subsection}{\numberline {1.1.2}Patrón Modelo-Vista-Plantilla}{8}{subsection.1.1.2}%
+\contentsline {subsection}{\numberline {1.1.3}Módulos del sistema}{8}{subsection.1.1.3}%
+\contentsline {subsection}{\numberline {1.1.4}Ciclo de vida de una petición}{9}{subsection.1.1.4}%
+\contentsline {subsection}{\numberline {1.1.5}Control de acceso}{10}{subsection.1.1.5}%
+\contentsline {section}{\numberline {1.2}Arquitectura física}{10}{section.1.2}%
+\contentsline {subsection}{\numberline {1.2.1}Entorno de producción}{10}{subsection.1.2.1}%
+\contentsline {subsection}{\numberline {1.2.2}Entorno de desarrollo}{12}{subsection.1.2.2}%
+\contentsline {subsection}{\numberline {1.2.3}Persistencia y configuración}{12}{subsection.1.2.3}%
+\contentsline {section}{\numberline {1.3}Diagramas de clases, secuencia y estados}{13}{section.1.3}%
+\contentsline {subsection}{\numberline {1.3.1}Diagrama de clases}{13}{subsection.1.3.1}%
+\contentsline {subsection}{\numberline {1.3.2}Diagramas de secuencia}{15}{subsection.1.3.2}%
+\contentsline {subsubsection}{Inicio de sesión}{15}{section*.4}%
+\contentsline {subsubsection}{Préstamo de un ejemplar}{16}{section*.5}%
+\contentsline {subsubsection}{Devolución de un ejemplar}{16}{section*.6}%
+\contentsline {subsection}{\numberline {1.3.3}Diagrama de estados de la penalización}{18}{subsection.1.3.3}%
+\contentsline {section}{\numberline {1.4}Materialización del modelo de datos}{18}{section.1.4}%
+\contentsline {subsection}{\numberline {1.4.1}Papel del ORM}{18}{subsection.1.4.1}%
+\contentsline {subsection}{\numberline {1.4.2}Transformación del modelo entidad-relación}{19}{subsection.1.4.2}%
+\contentsline {subsection}{\numberline {1.4.3}Modelo relacional}{20}{subsection.1.4.3}%
+\contentsline {subsection}{\numberline {1.4.4}Decisiones de diseño}{21}{subsection.1.4.4}%
+\contentsline {subsection}{\numberline {1.4.5}Integridad de los datos}{21}{subsection.1.4.5}%
+\contentsline {section}{\numberline {1.5}Interfaces de usuario}{22}{section.1.5}%
+\contentsline {subsection}{\numberline {1.5.1}Estructura común y navegación}{23}{subsection.1.5.1}%
+\contentsline {subsection}{\numberline {1.5.2}Consulta del catálogo}{23}{subsection.1.5.2}%
+\contentsline {subsection}{\numberline {1.5.3}Acceso y perfil}{23}{subsection.1.5.3}%
+\contentsline {subsection}{\numberline {1.5.4}Gestión de la biblioteca}{26}{subsection.1.5.4}%
+\contentsline {section}{\numberline {1.6}Relación con los requisitos no funcionales}{26}{section.1.6}%
+\contentsline {chapter}{Bibliografía}{29}{chapter*.7}%

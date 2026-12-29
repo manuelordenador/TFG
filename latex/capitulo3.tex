@@ -286,9 +286,174 @@ La figura \ref{fig:gantt_inicial} representa este calendario mediante un diagram
 \subsection{Seguimiento del proyecto}
 \label{subsec:seguimiento}
 
-Una planificación solo resulta útil si se contrasta con el avance real del trabajo. Con este fin, se ha llevado un diario de actividad en el que se han anotado las tareas realizadas y el tiempo dedicado a ellas, complementado con las actas de las reuniones con el tutor. Esta información permite comparar las horas previstas en cada iteración con las realmente empleadas, identificar las desviaciones y explicar sus causas. A continuación, se expone el desarrollo del proyecto a partir de dichos registros.
+Una planificación solo resulta útil si se contrasta con el avance real del trabajo. Con este fin, se ha llevado un diario de actividad en el que se han anotado las tareas realizadas y el tiempo dedicado a ellas, complementado con las actas de las reuniones con el tutor y con el historial del repositorio Git, cuyas fechas permiten situar fácilmente cada cambio en el código. Esta información permite comparar las horas previstas en cada iteración con las realmente empleadas, identificar las desviaciones y explicar sus causas. A continuación, se expone el desarrollo del proyecto a partir de dichos registros.
 
-% PENDIENTE (a mano, con el diario): por iteración, tareas, horas previstas, horas reales, desviación (%) y observaciones.
+Es conveniente adelantar la conclusión: el desarrollo real se apartó notablemente del plan. Lo que debía ser un recorrido ordenado de diecisiete semanas se convirtió en un proceso de cerca de once meses, con avances rápidos, parones prolongados, decisiones que se tomaron y se deshicieron, y un tramo final mucho más intenso que el inicial. La tabla \ref{tab:seguimiento_mensual} recoge las horas anotadas cada mes en el diario, los \textit{commits} registrados en el repositorio y los hitos más relevantes, y la figura \ref{fig:gantt_real} superpone el calendario real a la planificación inicial.
+
+% REVISAR: commits contados en la rama main hasta el 22/12/2026; actualizar diciembre antes de entregar.
+\begin{table}[H]
+	\centering
+	\caption{Seguimiento mensual del proyecto.}
+	\label{tab:seguimiento_mensual}
+	\small
+	\begin{tabularx}{\textwidth}{l c c >{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{Mes} & \textbf{Horas} & \textbf{\textit{Commits}} & \textbf{Hitos principales} \\
+		\midrule
+		Febrero & 10 & 0 & Tecnologías; diagrama ER; primera tutoría. \\
+		Marzo & 15 & 0 & Modelo lógico y diccionario; se elige Django. \\
+		Abril & 28 & 0 & GitHub; formación en Django; paso a LaTeX. \\
+		Mayo & 34 & 6 & Primer \textit{commit}; avería de Docker; usuarios. \\
+		Junio & 7 & 0 & Se descarta junio; comienza la pausa estival. \\
+		Julio & 16 & 3 & Reanudación; módulo central; inicio de sesión. \\
+		Agosto & 19 & 6 & Nuevo modelo de usuario; registro; catálogo. \\
+		Septiembre & 22 & 1 & Permisos por rol; dos tutorías; catálogo. \\
+		Octubre & 43 & 11 & Registro de ejemplares; perfil; vuelta atrás. \\
+		Noviembre & 49 & 26 & Préstamos; capítulo de Análisis; producción. \\
+		Diciembre & 20 & 1 & Jerarquía de categorías; cierre de la memoria. \\
+		\midrule
+		\textbf{Total} & \textbf{263} & \textbf{54} & \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}[x=1cm, y=0.7cm, font=\footnotesize]
+		% meses
+		\foreach \i/\mes in {0/Feb, 1/Mar, 2/Abr, 3/May, 4/Jun, 5/Jul, 6/Ago, 7/Sep, 8/Oct, 9/Nov, 10/Dic}
+			\draw[fill=black!10] (\i,0) rectangle node {\mes} (\i+1,1);
+		% cuadrícula
+		\foreach \i in {0,...,11}
+			\draw[black!15] (\i,0) -- (\i,-7);
+		% planificación inicial (23 feb -- 21 jun)
+		\node[anchor=east] at (-0.2,-0.5) {Planificación inicial};
+		\draw[thick] (0.79,-0.75) rectangle (4.67,-0.25);
+		% iteraciones reales
+		\foreach \fila/\ini/\fin/\nombre in {2/0.61/3.10/0 -- Preparación, 3/3.10/4.40/1 -- Usuarios, 4/6.77/8.77/2 -- Catálogo, 5/8.81/9.50/3 -- Préstamos, 6/9.57/11/4 -- Despliegue y cierre} {
+			\node[anchor=east] at (-0.2,-\fila+0.5) {\nombre};
+			\fill[black!55] (\ini,-\fila+0.25) rectangle (\fin,-\fila+0.75);
+		}
+		% pausa estival y reanudación de la iteración 1
+		\draw[dashed, fill=black!6] (4.40,-2.75) rectangle (5.68,-2.25);
+		\node[font=\scriptsize] at (5.25,-2.5) {pausa};
+		\fill[black!55] (5.68,-2.75) rectangle (6.84,-2.25);
+		% tutorías
+		\node[anchor=east] at (-0.2,-6.5) {Tutorías};
+		\foreach \x in {0.86, 1.13, 1.35, 3.61, 4.07, 7.30, 7.53}
+			\node at (\x,-6.5) [draw, fill=white, rotate=45, inner sep=2pt] {};
+		% fin previsto
+		\draw[dashed, thick] (4.67,0) -- (4.67,-7) node[below, font=\scriptsize] {fin previsto};
+		\draw (0,0) rectangle (11,-7);
+	\end{tikzpicture}
+	\caption{Calendario real del proyecto frente a la planificación inicial.}
+	\label{fig:gantt_real}
+\end{figure}
+
+Dos rasgos destacan a primera vista. En primer lugar, durante los tres primeros meses apenas se escribió código dentro de la aplicación: ese tiempo se dedicó por completo al análisis, a la formación y a una elección de tecnologías más larga de lo previsto. En segundo lugar, el esfuerzo se concentró al final, ya que octubre y noviembre suman 92 horas, más de un tercio del total, y 37 de los 54 \textit{commits}. Los apartados siguientes recorren cada iteración para explicar cómo se llegó a este resultado.
+
+\subsubsection{Iteración 0 -- Preparación}
+
+La iteración preparatoria, prevista para tres semanas, se prolongó desde el 18 de febrero hasta comienzos de mayo. La causa principal no fue tanto el volumen de trabajo como la indecisión sobre la pila tecnológica. El planteamiento inicial combinaba Docker, Django y PostgreSQL con un \textit{framework} de \textit{frontend} como React o Vue, sin saber todavía que Django podía encargarse también de la capa de presentación. Más adelante se valoró sustituir Django por Spring Boot o por Express sobre Node.js, hasta que, tras la tutoría del 12 de marzo, se optó definitivamente por Django y su patrón MVT.
+
+Mientras tanto, el proyecto se abordó desde los datos. Entre el 18 de febrero y el 11 de marzo se elaboraron el diagrama entidad-relación, el modelo lógico y una primera versión del diccionario de datos, que se revisaron con el tutor en tres tutorías (25 de febrero, 5 y 12 de marzo). Esta fase dejó también trabajo que acabaría descartado: se escribió a mano un \textit{script} DDL para crear la base de datos desde pgAdmin, que resultó innecesario al descubrir que el ORM de Django genera el esquema a partir de los modelos, y se elaboró una primera versión de un árbol de características que no llegó a incorporarse a la memoria.
+
+En abril se configuró el repositorio actual en GitHub y se decidió trasladar la memoria a LaTeX. Sin embargo, la mayor parte del mes, y hasta el 4 de mayo, se dedicó a una formación intensiva en Django mediante tutoriales. La falta de experiencia con la tecnología, prevista en el riesgo R-04, resultó mayor de lo estimado: la iteración consumió 53 horas, frente a las 45 previstas, y se cerró siete semanas más tarde de lo planificado.
+
+\subsubsection{Iteración 1 -- Usuarios}
+
+El 4 de mayo se registró el primer \textit{commit} y, con él, comenzó el desarrollo propiamente dicho. El arranque no fue sencillo: los días 10 y 11 de mayo una avería de Docker y del subsistema de Windows para Linux (WSL) obligó a dedicar varias horas a restaurar el entorno antes de poder crear las primeras vistas. A lo largo del mes se construyó una primera gestión de usuarios sobre datos generados con Faker y se fijó la división de la aplicación en módulos, cada uno con sus propias plantillas. Aquel primer modelo de usuario, no obstante, tendría una vida corta.
+
+El 20 de mayo tuvo lugar la primera tutoría en más de dos meses, un intervalo que se explica tanto por el tiempo dedicado a aprender Django como por un periodo de menor dedicación, coincidente con la realización de prácticas en empresa. En la siguiente, el 3 de junio, se constató que no era posible presentar el trabajo en la convocatoria de junio y se replanteó el calendario. A partir de mediados de mes el proyecto quedó en pausa durante el verano, ya que no tenía sentido avanzar sin la posibilidad de mantener tutorías.
+
+El trabajo se reanudó el 22 de julio con una recapitulación de lo hecho. Se reorganizó el proyecto en torno a un módulo central, \texttt{liber}, que actúa como punto de entrada de las demás aplicaciones, y se renombraron tanto el proyecto como la aplicación principal. Siguieron la implementación de un inicio de sesión básico y el modo oscuro. En agosto llegó el cambio más profundo de la iteración: el modelo de usuario, que hasta entonces hacía heredar al socio y al bibliotecario de un administrador, se rehízo sobre la clase \texttt{AbstractUser} de Django, con una única tabla de usuarios y perfiles de socio y bibliotecario vinculados mediante relaciones uno a uno. Con el registro y la gestión de usuarios terminados el 27 de agosto, la iteración se cerró casi cinco meses después de lo previsto, con unas 70 horas frente a las 55 planificadas.
+
+\subsubsection{Iteración 2 -- Catálogo}
+
+El catálogo se inició a finales de agosto, solapado con los últimos casos de uso de usuarios, y el 27 de ese mes ya existían los modelos de obras y ejemplares. Septiembre combinó el desarrollo con un fuerte avance de la memoria (antecedentes, bibliografía y estado del arte) y recuperó la regularidad de las tutorías, con dos reuniones los días 10 y 17. A raíz de la primera se comenzó a redactar el libro de actas digitalmente descrito en la sección \ref{sec:metodologia}. En la segunda se revisaron los modelos y se plantearon dos cambios de alcance que no llegaron a realizarse: eliminar las revistas y los periódicos del catálogo y añadir un módulo de gestión de recursos electrónicos (en su lugar se optó por catalogar ambos tipos de publicación, pero limitando su préstamo).
+
+El reparto de permisos también cambió varias veces en pocos días. Primero se descartó que el personal pudiera dar de alta a los socios, puesto que estos se registran por sí mismos; después se decidió que los bibliotecarios pudieran registrar tanto a socios como a otros bibliotecarios, y sobre esa base se definió e implementó el esquema de permisos por rol. En la versión final, el alta de bibliotecarios quedó reservada al administrador.
+
+El 22 de septiembre el catálogo se dio por terminado, aunque todavía faltaba que los bibliotecarios pudieran registrar ejemplares, y al día siguiente se decidió convertir la editorial y la productora en entidades propias. El módulo completo llegó al repositorio el 24 de septiembre en un único \textit{commit}, el único de ese mes, lo que muestra que el control de versiones todavía no se utilizaba de forma incremental.
+
+Octubre comenzó con los buscadores con autocompletado de editoriales y productoras y con un error en las vistas que ocupó dos días. Una vez resuelto, se diseñó el flujo de registro de ejemplares y se decidió que desde la propia pantalla de registro pudieran crearse autores, editoriales y productoras mediante ventanas modales. En paralelo se completaron casos de uso pendientes de la iteración anterior: la recuperación de contraseña por correo electrónico, el perfil y su edición, el alta y la baja de socios, y el cambio del género de los usuarios de un valor booleano a una enumeración. Además, se automatizó la preparación de la base de datos mediante las variables \texttt{RUN\_MIGRATIONS}, \texttt{RUN\_POPULATE} y \texttt{RUN\_PIP}, de modo que cualquier cambio en los modelos pudiera aplicarse reconstruyendo el entorno. En la memoria, el documento se dividió en un fichero por capítulo y se abandonó, tras varios intentos, la idea de generar el glosario con un paquete de LaTeX.
+
+Aunque terminó casi seis meses después de lo planificado, la iteración requirió unas 60 horas, por debajo de las 70 previstas, a pesar de incluir trabajo de la anterior. Era la primera señal de que la curva de aprendizaje empezaba a dar fruto.
+
+\subsubsection{Iteración 3 -- Préstamos}
+
+El módulo de préstamos comenzó el 26 de octubre y fue la iteración más accidentada en su arranque y, a la vez, la más productiva. El día 27, al revisar los casos de uso de préstamo y de duplicación de ejemplares, se planteó convertir las submaterias y los subgéneros en entidades propias. Al día siguiente se descartó la idea, y el 29 de octubre se deshizo el último trabajo subido al repositorio, devolviendo la rama principal al estado de la rama de pruebas. Desde ese punto se refactorizaron el registro de ejemplares, el detalle de obra, el panel de administración y los \textit{scripts} de poblado, y sobre esa base se implementaron el modelo, la vista y la plantilla del préstamo, junto con la búsqueda de socios. El control de versiones, previsto como mitigación del riesgo R-07, demostró aquí su utilidad más allá de la copia de seguridad.
+
+A partir de ese momento, las reglas de negocio se fijaron con rapidez. El 31 de octubre se establecieron los límites por tipo de obra (tres libros y dos grabaciones) y el 2 de noviembre, la condición de que las revistas solo se presten con al menos treinta días de antigüedad, junto con la centralización de los parámetros de préstamo en variables de entorno. Les siguieron la consulta de préstamos, tanto propios como de un socio, y la devolución, que abrió el debate sobre qué significa que un ejemplar esté devuelto y se resolvió calculando su estado a partir de los préstamos activos. Después llegaron las penalizaciones, cuya lógica se rehízo el 8 de noviembre acompañada esta vez de pruebas automáticas para cada escenario, y las prórrogas. Entre el 13 y el 16 de noviembre se redactó y envió a corrección el capítulo de Análisis y se añadió el borrado periódico de los préstamos antiguos.
+
+Con unas 36 horas en tres semanas, la iteración de préstamos empleó aproximadamente la mitad de lo previsto. La explicación está en lo acumulado en las iteraciones anteriores: el conocimiento de Django ya estaba asentado, los modelos de usuarios y del catálogo eran estables y la memoria avanzaba a la par que el código. Noviembre, con 49 horas y 26 \textit{commits}, fue el mes de mayor actividad del proyecto.
+
+\subsubsection{Iteración 4 -- Despliegue y cierre}
+
+El 18 de noviembre se dio por estable la funcionalidad y comenzó la preparación del despliegue: configuraciones de Docker para desarrollo y producción, imagen de producción construida en varias etapas, Nginx como \textit{proxy} inverso y certificados de Let's Encrypt obtenidos mediante validación DNS con DuckDNS. El proceso se documentó a medida que se configuraba, lo que dio lugar al archivo README del repositorio.
+
+Ni siquiera esta fase estuvo libre de cambios en el modelo de datos. El 24 de noviembre se rehicieron las materias y los géneros para que el administrador pudiera gestionarlos, en coherencia con el diccionario de datos y el diagrama entidad-relación corregidos, que se enviaron al tutor al día siguiente. Esta reestructuración culminó en diciembre con la sustitución de submaterias y subgéneros por una jerarquía de categorías basada en un modelo abstracto: la tercera versión de una misma parte del modelo en apenas dos meses. El resto de diciembre se dedicó a la redacción del capítulo de Diseño, a la revisión de la memoria y al cierre del proyecto, cuya entrega quedó fijada para enero de 2027.
+
+\subsubsection{Comparación con la planificación}
+
+La tabla \ref{tab:seguimiento_iteraciones} compara, para cada iteración, las horas previstas con las realmente empleadas.
+
+% REVISAR: ESTA TABLA Y EL PÁRRAFO INFERIOR VAN A CAMBIAR DADO QUE AÚN QUEDA TERMINAR LA MEMORIA Y REVISAR EL PROYECTO	
+\begin{table}[H]
+	\centering
+	\caption{Horas previstas y reales por iteración.}
+	\label{tab:seguimiento_iteraciones}
+	\small
+	\begin{tabularx}{\textwidth}{X l c c r}
+		\toprule
+		\textbf{Iteración} & \textbf{Fechas reales} & \textbf{Previstas} & \textbf{Reales} & \textbf{Desviación} \\
+		\midrule
+		0 -- Preparación & 18 feb -- 4 may & 45 & 53 & +17,8\,\% \\
+		\addlinespace
+		1 -- Usuarios & 4 may -- 27 ago & 55 & 70 & +27,3\,\% \\
+		\addlinespace
+		2 -- Catálogo & 25 ago -- 25 oct & 70 & 60 & $-$14,3\,\% \\
+		\addlinespace
+		3 -- Préstamos & 26 oct -- 16 nov & 70 & 36 & $-$48,6\,\% \\
+		\addlinespace
+		4 -- Despliegue y cierre & 18 nov -- dic & 60 & 44 & $-$26,7\,\% \\
+		\midrule
+		\textbf{Total} & \textbf{18 feb -- dic} & \textbf{300} & \textbf{263} & \textbf{$-$12,3\,\%} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+El patrón es claro: las dos primeras iteraciones superaron las horas previstas y las tres últimas quedaron por debajo. Las primeras cargaron con el aprendizaje y con decisiones que hubo que rehacer; las últimas se beneficiaron de ese esfuerzo. En conjunto, el esfuerzo total incluso quedó por debajo de las 300 horas, de modo que la desviación del proyecto no es de esfuerzo, sino de calendario: las 17 semanas previstas se convirtieron en unas 45, con una dedicación media cercana a las 6 horas semanales, frente a las 18 planificadas.
+
+Las causas de este alargamiento son, en su mayor parte, externas: las prácticas en empresa durante la primavera, que relegaron el proyecto a un segundo plano; la pausa estival, en la que no tenía sentido avanzar sin tutorías; y, desde septiembre, el inicio de un máster y la búsqueda de empleo, que obligaron a compaginar el trabajo con otras obligaciones. A ellas se suman las causas internas ya descritas, que se corresponden con varios de los riesgos identificados al comienzo. La tabla \ref{tab:riesgos_seguimiento} resume cuáles llegaron a materializarse.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Riesgos materializados durante el desarrollo.}
+	\label{tab:riesgos_seguimiento}
+	\small
+	\begin{tabularx}{\textwidth}{l c >{\raggedright\arraybackslash}X}
+		\toprule
+		\textbf{ID} & \textbf{¿Se produjo?} & \textbf{Manifestación} \\
+		\midrule
+		R-01 & Sí & Prácticas, pausa estival y máster; dos periodos de más de dos meses sin tutorías. \\
+		\addlinespace
+		R-02 & Sí & En el calendario, no en el esfuerzo: unas 45 semanas frente a 17. \\
+		\addlinespace
+		R-03 & En parte & Cambios en los permisos de alta; ampliaciones y recortes de alcance planteados y descartados. \\
+		\addlinespace
+		R-04 & Sí & Dudas sobre la pila tecnológica, un \textit{script} DDL innecesario y un mes de formación intensiva. \\
+		\addlinespace
+		R-05 & Sí & Modelo de usuario rehecho varias veces, tres versiones de materias y géneros y vuelta atrás del 29 de octubre. \\
+		\addlinespace
+		R-06 & No & El despliegue solo exigió ajustes de configuración; la avería de mayo afectó al entorno local. \\
+		\addlinespace
+		R-07 & No & Git permitió, además, deshacer cambios sin pérdidas. \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Visto en perspectiva, el desarrollo de Liber ha estado lejos de la linealidad que sugería la planificación inicial. Sin embargo, el enfoque iterativo e incremental ha permitido que cada reanudación, incluso tras un parón de meses, partiera de una versión funcional, y la acumulación de conocimiento explica que la segunda mitad del proyecto avanzara mucho más deprisa que la primera.
 
 \section{Presupuesto económico}
 \label{sec:presupuesto}
@@ -442,12 +607,12 @@ Dado que el modelo considera 152 horas por persona y mes, el esfuerzo equivale a
 
 Los dos modelos ofrecen resultados del mismo orden, con una diferencia cercana al 17\,\%, pese a partir de datos distintos: uno mide la funcionalidad y el otro, el código. Ambos, sin embargo, superan ampliamente la dedicación de un Trabajo de Fin de Grado. Esto se debe a que sus valores de referencia proceden de proyectos profesionales, con más coordinación, documentación y control de calidad, y a que no reflejan por completo el trabajo que ahorra un \textit{framework} como Django. Además, en COCOMO II las plantillas HTML pesan lo mismo que el código Python, a pesar de ser más sencillas de escribir.
 
-De los dos, los puntos de caso de uso resultan más adecuados para este proyecto, puesto que pueden aplicarse antes de programar y revisarse en cada iteración. En cualquier caso, para una estimación realista sería necesario ajustar la productividad con datos propios, como los que se obtienen en la sección siguiente.
+De los dos, los puntos de caso de uso resultan más adecuados para este proyecto, dado que pueden aplicarse antes de programar y revisarse en cada iteración. De cualquier forma, para una estimación realista sería necesario ajustar la productividad con datos propios, como los que se obtienen en la sección siguiente.
 
 \section{Balance final}
 \label{sec:balance_final}
 
-Una vez finalizado el proyecto, se comparan las previsiones con los recursos realmente empleados. El trabajo, cuya finalización estaba prevista para junio, concluyó en noviembre de 2026 por cuestiones externas, y las 300 horas iniciales pasaron a ser 400 como consecuencia de los bloqueos y parones sufridos. La tabla \ref{tab:balance_final} resume las desviaciones. El coste final se ha calculado con los mismos precios del presupuesto, aplicados a 400 horas y nueve meses.
+Una vez finalizado el proyecto, se comparan las previsiones con los recursos realmente empleados. El trabajo, cuya finalización estaba prevista para junio, se prolongó hasta diciembre de 2026 por las causas descritas en la sección \ref{subsec:seguimiento}, y su entrega quedó fijada para enero de 2027. Las horas anotadas en el diario de actividad, en cambio, suman 263, por debajo de las 300 previstas. La tabla \ref{tab:balance_final} resume las desviaciones. El coste final se ha calculado con los mismos precios del presupuesto, aplicados a 263 horas y diez meses.
 
 \begin{table}[H]
 	\centering
@@ -458,25 +623,29 @@ Una vez finalizado el proyecto, se comparan las previsiones con los recursos rea
 		\toprule
 		\textbf{Concepto} & \textbf{Previsto} & \textbf{Final} & \textbf{Desviación} \\
 		\midrule
-		Duración (meses) & 4 & 9 & +125,0\,\% \\
+		Duración (meses) & 4 & 10 & +150,0\,\% \\
 		\addlinespace
-		Esfuerzo (horas) & 300 & 400 & +33,3\,\% \\
+		Esfuerzo (horas) & 300 & 263 & $-$12,3\,\% \\
 		\addlinespace
-		Recursos humanos (€) & 3.900,00 & 5.200,00 & +33,3\,\% \\
+		Recursos humanos (€) & 3.900,00 & 3.419,00 & $-$12,3\,\% \\
 		\addlinespace
-		\textit{Hardware} (€) & 79,00 & 177,75 & +125,0\,\% \\
+		\textit{Hardware} (€) & 79,00 & 197,50 & +150,0\,\% \\
 		\addlinespace
-		Costes indirectos (€) & 60,00 & 135,00 & +125,0\,\% \\
+		Costes indirectos (€) & 60,00 & 150,00 & +150,0\,\% \\
 		\midrule
-		\textbf{Coste total (€)} & \textbf{4.039,00} & \textbf{5.512,75} & \textbf{+36,5\,\%} \\
+		\textbf{Coste total (€)} & \textbf{4.039,00} & \textbf{3.766,50} & \textbf{$-$6,7\,\%} \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
 
-La desviación en el calendario es muy superior a la del esfuerzo. El retraso, por tanto, se explica sobre todo por una dedicación menos continuada de lo previsto y no tanto por un aumento del trabajo necesario: la media pasó de unas 18 a unas 10 horas semanales. Se materializaron así los riesgos R-01 y R-02, identificados en la tabla \ref{tab:riesgos}.
+% SUJETO A CAMBIOS: PROYECTO AÚN NO TERMINADO
 
-Con las 400 horas finales, la productividad ha sido de unas 3,1 horas por punto de caso de uso, frente a las 2,3 previstas. Este dato, aunque procede de un único proyecto, constituye una referencia más cercana que las 20 horas propuestas por Karner para estimar futuros trabajos de características similares.
+Los dos tipos de desviación siguen direcciones opuestas. El esfuerzo fue algo menor de lo previsto, mientras que el calendario se multiplicó por dos y medio. El retraso, por tanto, no se debe a que el trabajo necesario fuera mayor, sino a una dedicación mucho menos continuada: la media pasó de unas 18 a unas 6 horas semanales, con un parón de más de un mes en verano. Se materializaron así, sobre todo, los riesgos R-01 y R-02 de la tabla \ref{tab:riesgos}, junto con R-04 y R-05, como se detalla en la tabla \ref{tab:riesgos_seguimiento}.
 
-A pesar de las desviaciones, el enfoque iterativo e incremental ha permitido absorber los parones sin renunciar a los módulos previstos de usuarios, catálogo y préstamos ni al despliegue en producción. Como aprendizaje, en futuros proyectos convendría reservar desde el inicio un margen para imprevistos y revisar el calendario en cuanto se produzca la primera interrupción prolongada.
+El coste total queda ligeramente por debajo del presupuesto, ya que el ahorro en recursos humanos compensa con creces el aumento de la amortización del \textit{hardware} y de los costes indirectos, que dependen de la duración. Conviene matizar este resultado: en un entorno profesional, alargar un proyecto de cuatro a diez meses tendría costes que este cálculo no recoge, como el retraso en la puesta en servicio o la ocupación prolongada del equipo.
 
-% PENDIENTE: cuando esté el seguimiento, concretar aquí las causas y las iteraciones con mayor desviación.
+Por iteraciones, la desviación no fue uniforme. La preparación y el módulo de usuarios superaron las horas previstas, en un 17,8\,\% y un 27,3\,\%, al concentrar el aprendizaje de Django y varias decisiones que hubo que rehacer. Las iteraciones de catálogo, préstamos y despliegue quedaron por debajo, y la de préstamos se completó con la mitad de las horas planificadas. Este reparto confirma que buena parte del esfuerzo inicial fue una inversión en formación que se recuperó en la segunda mitad del proyecto.
+
+Con las 263 horas finales, la productividad ha sido de unas 2,0 horas por punto de caso de uso, frente a las 2,3 previstas y muy lejos de las 20 propuestas por Karner. Este dato, aunque procede de un único proyecto, constituye una referencia más cercana para estimar futuros trabajos de características similares, siempre que se desarrollen con un \textit{framework} que, como Django, resuelva por sí mismo buena parte de la funcionalidad.
+
+A pesar de las desviaciones, el enfoque iterativo e incremental ha permitido absorber los parones sin renunciar a los módulos previstos de usuarios, catálogo y préstamos ni al despliegue en producción. Como aprendizaje, en futuros proyectos convendría planificar a partir de una dedicación semanal realista, reservar desde el inicio un margen para imprevistos y revisar el calendario en cuanto se produzca la primera interrupción prolongada.

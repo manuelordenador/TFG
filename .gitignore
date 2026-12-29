@@ -479,3 +479,7 @@ CLAUDE.md
 .claude/
 
 referenciapdf/
+
+# Sphinx (generado)
+docs/_build/
+docs/api/
