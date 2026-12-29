@@ -1,0 +1,2 @@
+# Los scripts se ejecutan en Linux: con CRLF fallan aunque el repositorio se clone en Windows
+*.sh text eol=lf

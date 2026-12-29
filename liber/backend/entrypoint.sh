@@ -15,7 +15,6 @@ fi
 # Solo ejecuta migraciones si RUN_MIGRATIONS es "true"
 if [ "$RUN_MIGRATIONS" = "true" ]; then
     echo "Ejecutando migraciones..."
-    python liber/manage.py makemigrations
     python liber/manage.py migrate
 else
     echo "Saltando migraciones (RUN_MIGRATIONS=false)"
