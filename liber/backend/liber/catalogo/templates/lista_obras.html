@@ -8,17 +8,17 @@
     <!-- Cabecera -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2><i class="fas fa-book text-primary"></i> Catálogo de Obras</h2>
-        <span class="badge bg-primary">{{ total_obras }} resultados</span>
+        <span class="badge bg-primary">{{ page_obj.paginator.count }} resultados</span>
     </div>
 
     <!-- Filtros -->
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <form method="get" class="row g-2">
-                <div class="col-md-6">
+                <div class="col-12">
                     <div class="input-group">
                         <input type="text" name="busqueda" class="form-control" 
-                               placeholder="Buscar por título, autor o signatura..." 
+                               placeholder="Buscar por título, autor, signatura, ISBN, ISSN o EAN..." 
                                value="{{ busqueda }}">
                         <button type="submit" class="btn btn-primary">
                             <i class="fas fa-search"></i> Buscar
@@ -26,7 +26,7 @@
                     </div>
                 </div>
                 <div class="col-md-4">
-                    <select name="tipo" class="form-select" onchange="this.form.submit()">
+                    <select name="tipo" class="form-select" aria-label="Tipo de obra" onchange="this.form.submit()">
                         <option value="">Todos los tipos</option>
                         {% for value, label in tipos %}
                             <option value="{{ value }}" {% if tipo == value %}selected{% endif %}>
@@ -35,13 +35,29 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-2">
-                    {% if busqueda or tipo %}
-                        <a href="{% url 'catalogo:lista_obras' %}" class="btn btn-outline-secondary w-100">
+                <div class="col-md-4">
+                    <select name="materia" class="form-select" aria-label="Materia" onchange="this.form.submit()">
+                        <option value="">Todas las materias</option>
+                        {% for opcion in materias %}
+                            <option value="{{ opcion.pk }}" {% if opcion == materia %}selected{% endif %}>{{ opcion.ruta }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select name="genero" class="form-select" aria-label="Género" onchange="this.form.submit()">
+                        <option value="">Todos los géneros</option>
+                        {% for opcion in generos %}
+                            <option value="{{ opcion.pk }}" {% if opcion == genero %}selected{% endif %}>{{ opcion.ruta }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% if busqueda or tipo or materia or genero %}
+                    <div class="col-12 text-end">
+                        <a href="{% url 'catalogo:lista_obras' %}" class="btn btn-outline-secondary">
                             <i class="fas fa-times"></i> Limpiar
                         </a>
-                    {% endif %}
-                </div>
+                    </div>
+                {% endif %}
             </form>
         </div>
     </div>
@@ -108,43 +124,6 @@
         {% endfor %}
     </div>
 
-    <!-- Paginación -->
-    {% if page_obj.has_other_pages %}
-        <nav class="mt-4" aria-label="Navegación de páginas">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page=1{% if busqueda %}&busqueda={{ busqueda }}{% endif %}{% if tipo %}&tipo={{ tipo }}{% endif %}">
-                            <i class="fas fa-angle-double-left"></i>
-                        </a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if busqueda %}&busqueda={{ busqueda }}{% endif %}{% if tipo %}&tipo={{ tipo }}{% endif %}">
-                            <i class="fas fa-angle-left"></i>
-                        </a>
-                    </li>
-                {% endif %}
-
-                <li class="page-item active">
-                    <span class="page-link">
-                        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
-                    </span>
-                </li>
-
-                {% if page_obj.has_next %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if busqueda %}&busqueda={{ busqueda }}{% endif %}{% if tipo %}&tipo={{ tipo }}{% endif %}">
-                            <i class="fas fa-angle-right"></i>
-                        </a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if busqueda %}&busqueda={{ busqueda }}{% endif %}{% if tipo %}&tipo={{ tipo }}{% endif %}">
-                            <i class="fas fa-angle-double-right"></i>
-                        </a>
-                    </li>
-                {% endif %}
-            </ul>
-        </nav>
-    {% endif %}
+    {% include 'paginacion.html' %}
 </div>
 {% endblock %}

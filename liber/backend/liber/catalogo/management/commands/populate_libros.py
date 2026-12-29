@@ -1,13 +1,21 @@
-# catalogo/management/commands/populate_libros.py
+"""Comando ``populate_libros``: crea libros y sus materias de prueba."""
+
 from django.core.management.base import BaseCommand
 from faker import Faker
 import random
-from catalogo.models import *
+from catalogo.models import Autor, Editorial, Libro, Materia
 
 class Command(BaseCommand):
+    """
+    Crea libros y sus materias de prueba. Requiere autores y editoriales.
+
+    Admite ``--numero`` (cantidad que se crea).
+    """
+
     help = 'Puebla la tabla de libros con datos de prueba'
 
     def add_arguments(self, parser):
+        """Declara los argumentos del comando."""
         parser.add_argument(
             '--numero',
             type=int,
@@ -16,6 +24,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """Crea los registros e informa del resultado."""
         n = options['numero']
         fake = Faker('es_ES')
         
@@ -73,7 +82,6 @@ class Command(BaseCommand):
                 titulo=fake.sentence(nb_words=4).replace('.', ''),
                 fechaPublicacion=fake.date_between(start_date='-50y', end_date='today'),
                 signatura=f"LIB-{i+1:05d}",
-                tipo='LIBRO',
                 isbn=fake.isbn13().replace('-', ''),
                 editorial=editorial_seleccionada,
                 materia=random.choice(materias_terminales) if materias_terminales else None,

@@ -1,17 +1,26 @@
-# catalogo/management/commands/populate_grabaciones.py
+"""Comando ``populate_grabaciones``: crea grabaciones y sus géneros de prueba."""
+
 from django.core.management.base import BaseCommand
 from faker import Faker
 import random
 from datetime import timedelta
-from catalogo.models import *
+from catalogo.models import Autor, Genero, Grabacion, Productora
 
 class Command(BaseCommand):
+    """
+    Crea grabaciones y sus géneros de prueba. Requiere autores y productoras.
+
+    Admite ``--numero`` (cantidad que se crea).
+    """
+
     help = 'Puebla la tabla de grabaciones con datos de prueba'
 
     def add_arguments(self, parser):
+        """Declara los argumentos del comando."""
         parser.add_argument('--numero', type=int, default=15)
 
     def handle(self, *args, **options):
+        """Crea los registros e informa del resultado."""
         n = options['numero']
         fake = Faker('es_ES')
         
@@ -71,7 +80,6 @@ class Command(BaseCommand):
                 titulo=fake.catch_phrase(),
                 fechaPublicacion=fake.date_between(start_date='-30y', end_date='today'),
                 signatura=f"GRA-{i+1:05d}",
-                tipo='GRABACION',
                 ean=fake.numerify('#############'),
                 soporte=random.choice(soportes),
                 duracion=timedelta(minutes=duracion_minutos),

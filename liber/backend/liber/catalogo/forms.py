@@ -1,149 +1,193 @@
+"""
+Formularios para registrar y editar obras.
+
+Cada tipo de obra tiene el suyo, y todos heredan de :class:`ObraBaseForm`. Las
+validaciones de los códigos y las restricciones de unicidad están en los modelos.
+"""
+
+import re
+from datetime import timedelta
+
 from django import forms
-from .models import Obra, Libro, Revista, Periodico, Grabacion, Ejemplar, Materia, Genero
+
+from .models import Autor, Grabacion, Libro, Periodico, Revista
+
+
+class CodigoField(forms.CharField):
+    """Campo para ISBN, ISSN o EAN: admite guiones y espacios, y los elimina."""
+
+    def to_python(self, value):
+        """Devuelve el código sin separadores y en mayúsculas."""
+        return re.sub(r'[\s-]', '', super().to_python(value)).upper()
+
+    def widget_attrs(self, widget):
+        """Quita ``maxlength``: con guiones, el código ocupa más que en la base de datos."""
+        attrs = super().widget_attrs(widget)
+        attrs.pop('maxlength', None)
+        return attrs
+
+
+class DuracionField(forms.DurationField):
+    """Duración en formato ``HH:MM:SS``. Django admitiría «90» como 90 segundos."""
+
+    def to_python(self, value):
+        """
+        Convierte el texto en una duración.
+
+        Raises:
+            ValidationError: Si no sigue el formato ``HH:MM:SS``.
+        """
+        if value and not re.fullmatch(r'\d{1,2}:[0-5]\d:[0-5]\d', str(value).strip()):
+            raise forms.ValidationError('Escribe la duración como HH:MM:SS, por ejemplo 01:30:00.')
+        return super().to_python(value)
+
+    def prepare_value(self, value):
+        """Muestra la duración guardada en el mismo formato, aunque supere las 24 horas."""
+        if isinstance(value, timedelta):
+            minutos, segundos = divmod(int(value.total_seconds()), 60)
+            return f'{minutos // 60:02}:{minutos % 60:02}:{segundos:02}'
+        return value
+
+
+class ListaIdsInput(forms.HiddenInput):
+    """Campo oculto con varios identificadores separados por comas."""
+
+    def format_value(self, value):
+        """Une los identificadores en un solo texto."""
+        return ','.join(str(v) for v in value or [])
+
+    def value_from_datadict(self, data, files, name):
+        """Separa los identificadores recibidos."""
+        return [v for v in data.get(name, '').split(',') if v]
+
 
 class ObraBaseForm(forms.ModelForm):
-    """Formulario base para los campos comunes de cualquier obra"""
-    
+    """
+    Campos comunes a cualquier obra.
+
+    Los autores, la editorial y la productora viajan en campos ocultos que rellena el
+    buscador de ``incializarBuscador.js``.
+    """
+
+    autor = forms.ModelMultipleChoiceField(
+        queryset=Autor.objects.all(),
+        widget=ListaIdsInput,
+        label='Autores',
+        help_text='Busca uno o varios autores. Si se desconoce, elige «Anónimo».',
+        error_messages={
+            'required': 'Debes seleccionar al menos un autor.',
+            'invalid_choice': 'Alguno de los autores elegidos ya no existe.',
+            'invalid_pk_value': 'Alguno de los autores elegidos no es válido.',
+        },
+    )
+
     class Meta:
-        model = Obra
-        fields = ['titulo', 'fechaPublicacion', 'signatura']
-        widgets = {
-            'titulo': forms.TextInput(attrs={'class': 'form-control'}),
-            'autor': forms.SelectMultiple(attrs={'class': 'form-select', 'size': 8}),
-            'fechaPublicacion': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'signatura': forms.TextInput(attrs={'class': 'form-control'}),
-        }
-        labels = {
-            'titulo': 'Título',
-            'autor': 'Autor',
-            'fechaPublicacion': 'Fecha de publicación',
-            'signatura': 'Signatura',
-        }
+        fields = ['titulo', 'autor', 'fechaPublicacion', 'signatura']
+        # El navegador solo muestra la fecha guardada si llega en formato ISO
+        widgets = {'fechaPublicacion': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            es_lista = isinstance(campo.widget, forms.Select)
+            campo.widget.attrs['class'] = 'form-select' if es_lista else 'form-control'
+        for nombre in ('materia', 'genero'):
+            if nombre in self.fields:
+                campo = self.fields[nombre]
+                campo.queryset = campo.queryset.select_related('idSuper__idSuper')
+
+    def elegidos(self, nombre):
+        """
+        Devuelve lo que hay seleccionado en un campo con buscador.
+
+        Permite volver a mostrar la selección al editar una obra o cuando el
+        formulario tiene errores.
+
+        Args:
+            nombre (str): ``autor``, ``editorial`` o ``productora``.
+
+        Returns:
+            list[dict]: Identificador y texto de cada elemento.
+        """
+        valor = self[nombre].value() or []
+        ids = valor if isinstance(valor, list) else [valor]
+        ids = [v for v in ids if str(v).isdecimal()]
+        return [
+            {'id': objeto.pk, 'texto': str(objeto)}
+            for objeto in self.fields[nombre].queryset.filter(pk__in=ids)
+        ]
+
+    @property
+    def buscadores(self):
+        """list[dict]: Campos con buscador, con los datos que necesita la plantilla."""
+        return [
+            {'campo': self[nombre], 'elegidos': self.elegidos(nombre)}
+            for nombre in ('autor', 'editorial', 'productora')
+            if nombre in self.fields
+        ]
 
 
 class LibroForm(ObraBaseForm):
-    """Formulario para registrar un Libro"""
-    materia = forms.ModelChoiceField(
-        queryset=Materia.objects.select_related('idSuper__idSuper'),
-        required=False,
-        label='Materia',
-        help_text='Selecciona la materia usando la ruta completa de la clasificación.',
-        widget=forms.Select(attrs={'class': 'form-select'}),
-    )
+    """Datos de un libro."""
 
     class Meta(ObraBaseForm.Meta):
         model = Libro
-        fields = ObraBaseForm.Meta.fields + ['isbn', 'materia', 'coleccion']
-        widgets = {
-            **ObraBaseForm.Meta.widgets,
-            'isbn': forms.TextInput(attrs={'class': 'form-control'}),
-            'coleccion': forms.TextInput(attrs={'class': 'form-control'}),
-        }
-        labels = {
-            **ObraBaseForm.Meta.labels,
-            'isbn': 'ISBN',
-            'coleccion': 'Colección',
+        fields = [*ObraBaseForm.Meta.fields, 'editorial', 'isbn', 'materia', 'coleccion']
+        field_classes = {'isbn': CodigoField}
+        widgets = {**ObraBaseForm.Meta.widgets, 'editorial': forms.HiddenInput}
+        error_messages = {
+            'editorial': {
+                'required': 'Debes seleccionar una editorial.',
+                'invalid_choice': 'La editorial elegida ya no existe.',
+            },
         }
 
 
 class RevistaForm(ObraBaseForm):
-    """Formulario para registrar una Revista"""
-    materia = forms.ModelChoiceField(
-        queryset=Materia.objects.select_related('idSuper__idSuper'),
-        required=False,
-        label='Materia',
-        help_text='Selecciona la materia usando la ruta completa de la clasificación.',
-        widget=forms.Select(attrs={'class': 'form-select'}),
-    )
+    """Datos de un número de una revista."""
 
     class Meta(ObraBaseForm.Meta):
         model = Revista
-        fields = ObraBaseForm.Meta.fields + ['issn', 'numero', 'volumen', 'temporada', 'periodicidad', 'materia']
-        widgets = {
-            **ObraBaseForm.Meta.widgets,
-            'issn': forms.TextInput(attrs={'class': 'form-control'}),
-            'numero': forms.NumberInput(attrs={'class': 'form-control'}),
-            'volumen': forms.NumberInput(attrs={'class': 'form-control'}),
-            'temporada': forms.TextInput(attrs={'class': 'form-control'}),
-            'periodicidad': forms.TextInput(attrs={'class': 'form-control'}),
-        }
-        labels = {
-            **ObraBaseForm.Meta.labels,
-            'issn': 'ISSN',
-            'numero': 'Número',
-            'volumen': 'Volumen',
-            'temporada': 'Temporada',
-            'periodicidad': 'Periodicidad',
-        }
+        fields = [
+            *ObraBaseForm.Meta.fields,
+            'issn', 'numero', 'volumen', 'temporada', 'periodicidad', 'materia',
+        ]
+        field_classes = {'issn': CodigoField}
 
 
 class PeriodicoForm(ObraBaseForm):
-    """Formulario para registrar un Periódico"""
-    
+    """Datos de un número de un periódico."""
+
     class Meta(ObraBaseForm.Meta):
         model = Periodico
-        fields = ObraBaseForm.Meta.fields + ['issn', 'numero', 'edicion', 'periodicidad', 'director']
-        widgets = {
-            **ObraBaseForm.Meta.widgets,
-            'issn': forms.TextInput(attrs={'class': 'form-control'}),
-            'numero': forms.NumberInput(attrs={'class': 'form-control'}),
-            'edicion': forms.TextInput(attrs={'class': 'form-control'}),
-            'periodicidad': forms.TextInput(attrs={'class': 'form-control'}),
-            'director': forms.TextInput(attrs={'class': 'form-control'}),
-        }
-        labels = {
-            **ObraBaseForm.Meta.labels,
-            'issn': 'ISSN',
-            'numero': 'Número',
-            'edicion': 'Edición',
-            'periodicidad': 'Periodicidad',
-            'director': 'Director',
-        }
+        fields = [
+            *ObraBaseForm.Meta.fields,
+            'issn', 'numero', 'edicion', 'periodicidad', 'director',
+        ]
+        field_classes = {'issn': CodigoField}
 
 
 class GrabacionForm(ObraBaseForm):
-    """Formulario para registrar una Grabación"""
-    genero = forms.ModelChoiceField(
-        queryset=Genero.objects.select_related('idSuper__idSuper'),
-        required=False,
-        label='Género',
-        help_text='Selecciona el género usando la ruta completa de la clasificación.',
-        widget=forms.Select(attrs={'class': 'form-select'}),
-    )
+    """Datos de una grabación. La productora es obligatoria al registrarla."""
 
     class Meta(ObraBaseForm.Meta):
         model = Grabacion
-        fields = ObraBaseForm.Meta.fields + ['ean', 'soporte', 'duracion', 'genero']
+        fields = [
+            *ObraBaseForm.Meta.fields, 'productora', 'ean', 'soporte', 'duracion', 'genero',
+        ]
+        field_classes = {'ean': CodigoField, 'duracion': DuracionField}
         widgets = {
             **ObraBaseForm.Meta.widgets,
-            'ean': forms.TextInput(attrs={'class': 'form-control'}),
-            'soporte': forms.Select(attrs={'class': 'form-select'}),
-            'duracion': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'HH:MM:SS'}),
+            'productora': forms.HiddenInput,
+            'duracion': forms.TextInput(attrs={'placeholder': 'HH:MM:SS'}),
         }
-        labels = {
-            **ObraBaseForm.Meta.labels,
-            'ean': 'EAN',
-            'soporte': 'Soporte',
-            'duracion': 'Duración',
+        error_messages = {
+            'productora': {
+                'required': 'Debes seleccionar una productora.',
+                'invalid_choice': 'La productora elegida ya no existe.',
+            },
         }
-        
-        def clean(self):
-            cleaned_data = super().clean()
-            productora_id = self.data.get('productora', '').strip()
-            if not productora_id:
-                self.add_error('productora_busqueda', 'Debes seleccionar una productora.')
-            return cleaned_data
 
-
-class EjemplarForm(forms.ModelForm):
-    """Formulario para los datos del ejemplar (comunes a todos los tipos)"""
-    
-    class Meta:
-        model = Ejemplar
-        fields = ['reservado']
-        widgets = {
-            'reservado': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        }
-        labels = {
-            'reservado': 'Reservado',
-        }
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['productora'].required = True

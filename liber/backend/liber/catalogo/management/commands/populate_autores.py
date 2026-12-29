@@ -1,12 +1,20 @@
-# catalogo/management/commands/populate_autores.py
+"""Comando ``populate_autores``: crea autores de prueba."""
+
 from django.core.management.base import BaseCommand
 from faker import Faker
 from catalogo.models import Autor
 
 class Command(BaseCommand):
+    """
+    Crea autores de prueba.
+
+    Admite ``--numero`` (cantidad que se crea).
+    """
+
     help = 'Puebla la tabla de autores con datos de prueba'
 
     def add_arguments(self, parser):
+        """Declara los argumentos del comando."""
         parser.add_argument(
             '--numero',
             type=int,
@@ -15,6 +23,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """Crea los registros e informa del resultado."""
         n = options['numero']
         fake = Faker('es_ES')
         

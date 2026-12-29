@@ -1,11 +1,19 @@
-# catalogo/management/commands/populate_editoriales.py
+"""Comando ``populate_editoriales``: crea editoriales de prueba."""
+
 from django.core.management.base import BaseCommand
 from catalogo.models import Editorial
 
 class Command(BaseCommand):
+    """
+    Crea editoriales de prueba.
+
+    Admite ``--numero`` (cantidad que se crea).
+    """
+
     help = 'Puebla la tabla de editoriales con datos de prueba'
 
     def add_arguments(self, parser):
+        """Declara los argumentos del comando."""
         parser.add_argument(
             '--numero',
             type=int,
@@ -14,6 +22,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """Crea los registros e informa del resultado."""
         n = options['numero']
         
         self.stdout.write(f'Creando {n} editoriales...')

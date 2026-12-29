@@ -1,0 +1,30 @@
+{# Ventana para crear un autor, una editorial o una productora. Necesita: entidad e icono. #}
+{% with id=entidad|lower %}
+  <div class="modal fade" id="modalCrear{{ entidad }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title"><i class="fas {{ icono }}"></i> Añadir {{ id }}</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div id="modalCrear{{ entidad }}-error" class="alert alert-danger d-none"></div>
+          <div class="mb-3">
+            <label for="nuevo-{{ id }}-nombre" class="form-label">Nombre <span class="text-danger">*</span></label>
+            <input type="text" id="nuevo-{{ id }}-nombre" class="form-control" maxlength="50" />
+          </div>
+          {% if entidad == 'Autor' %}
+            <div class="mb-3">
+              <label for="nuevo-autor-apellidos" class="form-label">Apellidos</label>
+              <input type="text" id="nuevo-autor-apellidos" class="form-control" maxlength="255" />
+            </div>
+          {% endif %}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" id="btn-crear-{{ id }}"><i class="fas fa-save"></i> Crear {{ id }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endwith %}

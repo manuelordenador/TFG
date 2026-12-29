@@ -326,7 +326,7 @@ La figura \ref{fig:clases_catalogo} recoge las clases del catálogo. La clase \t
 	\begin{tikzpicture}
 		\node[clase] (autor) at (0.4,0) {\clase{Autor}{nombre: Texto\\apellidos: Texto}{}};
 		\node[clase] (obra) at (7.25,0) {\clase{Obra}{titulo: Texto\\signatura: Texto\\fechaPublicacion: Fecha\\tipo: TipoObra}{puede\_prestarse()\\get\_autores\_display()}};
-		\node[clase] (ejemplar) at (14.2,0) {\clase{Ejemplar}{reservado: Booleano\\/estado: Texto\\/prestamo\_activo: Prestamo}{}};
+		\node[clase] (ejemplar) at (14.2,0) {\clase{Ejemplar}{/estado: Texto\\/prestamo\_activo: Prestamo}{}};
 		\node[clase] (libro) at (0.4,-5.2) {\clase{Libro}{isbn: Texto\\coleccion: Texto}{}};
 		\node[clase] (revista) at (4.9,-5.2) {\clase{Revista}{issn: Texto\\numero: Entero\\volumen: Entero\\temporada: Texto\\periodicidad: Texto}{}};
 		\node[clase] (grab) at (9.6,-5.2) {\clase{Grabacion}{ean: Texto\\soporte: Soporte\\duracion: Tiempo}{}};
@@ -371,7 +371,7 @@ La figura \ref{fig:clases_prestamos} muestra las clases relativas a los usuarios
 		\node[clase] (bib) at (-5.6,0) {\clase{Bibliotecario}{numEmpleado: Texto\\turno: Turno}{}};
 		\node[clase] (soc) at (0,-4.6) {\clase{Socio}{numSocio: Entero\\estado\_penalizacion: Estado\\fechaPenalizacion: Fecha\\/numCaducados: Entero\\/esta\_penalizado: Booleano}{}};
 		\node[clase] (pre) at (6.6,-4.6) {\clase{Prestamo}{fechaInicio: Fecha\\fechaFin: Fecha\\fechaDevolucion: Fecha\\fechaProrroga: Fecha\\prorrogasRestantes: Entero\\/esta\_vencido: Booleano}{aplicar\_prorroga()}};
-		\node[clase] (eje) at (6.6,0) {\clase{Ejemplar}{reservado: Booleano\\/estado: Texto}{}};
+		\node[clase] (eje) at (6.6,0) {\clase{Ejemplar}{/estado: Texto}{}};
 		\draw[herencia] (usu) -- (abs);
 		\draw (usu) -- node[etiqueta, above, pos=0.15] {1} node[etiqueta, above, pos=0.82] {0..1} (bib);
 		\draw (usu) -- node[etiqueta, right, pos=0.12] {1} node[etiqueta, right, pos=0.85] {0..1} (soc);
@@ -550,7 +550,7 @@ El ORM de Django establece una correspondencia entre las clases de Python y las 
 	\item Al aplicar la migración, el ORM la traduce a sentencias SQL adaptadas al gestor utilizado.
 \end{enumerate}
 
-Las migraciones forman parte del código fuente y se aplican automáticamente al iniciar la aplicación, por lo que cualquier instalación obtiene el mismo esquema sin intervención manual. También se emplean para activar la extensión \texttt{unaccent} de PostgreSQL, que permite que los buscadores con autocompletado localicen autores, editoriales, productoras y socios aunque se omitan las tildes.
+Las migraciones forman parte del código fuente y se aplican automáticamente al iniciar la aplicación, por lo que cualquier instalación obtiene el mismo esquema sin intervención manual. También se emplean para activar la extensión \texttt{unaccent} de PostgreSQL, que permite que las búsquedas encuentren obras, autores, editoriales, productoras y usuarios aunque se omitan las tildes. Asimismo, una migración crea el autor ``Anónimo'', al que se asignan las obras sin autor conocido.
 
 En sentido inverso, cuando una vista necesita información, el ORM ejecuta la consulta y devuelve objetos, que la plantilla recorre para componer la página. De este modo, ni las vistas ni las plantillas dependen de la estructura física de las tablas.
 
@@ -624,7 +624,7 @@ Como resultado de la transformación, se obtiene el modelo relacional que se mue
 	\foranea{obra\_ptr\_id}{OBRA (idObra)}
 	\foranea{productora\_id}{PRODUCTORA (identificador)}
 	\foranea{genero\_id}{GENERO (id)}
-	\relacion{EJEMPLAR}{idEjemplar}{, reservado, obra\_id}
+	\relacion{EJEMPLAR}{idEjemplar}{, obra\_id}
 	\foranea{obra\_id}{OBRA (idObra)}
 	\relacion{PRESTAMO}{id}{, fechaInicio, fechaFin, fechaDevolucion, fechaProrroga, prorrogasRestantes, socio\_id, ejemplar\_id}
 	\foranea{socio\_id}{SOCIO (usuario\_id)}
@@ -638,7 +638,8 @@ La transformación no ha sido completamente directa. A continuación, se justifi
 \begin{itemize}
 	\item \textbf{Herencia de las obras:} se ha empleado la herencia multitabla, en la que los atributos comunes residen en la tabla OBRA y los específicos, en la de cada subtipo. La alternativa de reunirlo todo en una tabla habría generado numerosas columnas vacías, y la de repetir los atributos comunes en cada subtipo habría dificultado las búsquedas en el catálogo y la relación con ejemplares y autores. El coste asumido es una unión de tablas adicional al consultar los datos específicos de una obra.
 	\item \textbf{Atributo discriminador:} OBRA conserva el atributo \texttt{tipo}, que se asigna automáticamente al guardar cada subtipo. Aunque podría deducirse de la tabla en la que se encuentra la obra, almacenarlo permite filtrar el catálogo sin consultar las cuatro tablas.
-	\item \textbf{Claves primarias:} el diccionario de datos identifica los libros, las publicaciones seriadas y las grabaciones por su ISBN, ISSN o EAN. Al aplicar la herencia multitabla, la clave primaria pasa a ser la de la obra, y estos códigos se mantienen como valores únicos y obligatorios.
+	\item \textbf{Claves primarias:} el diccionario de datos identifica los libros, las publicaciones seriadas y las grabaciones por su ISBN, ISSN o EAN. Al aplicar la herencia multitabla, la clave primaria pasa a ser la de la obra, y estos códigos se mantienen como valores obligatorios sobre los que se definen restricciones de unicidad.
+	\item \textbf{Publicaciones seriadas:} cada registro de REVISTA o PERIODICO corresponde a un número concreto, y los datos de la publicación se repiten en todos ellos. Separar la publicación y sus números en dos tablas evitaría esa repetición, pero complicaría el registro y las consultas, lo que no se ha considerado justificado para el volumen de fondos previsto.
 	\item \textbf{Perfiles de usuario:} SOCIO y BIBLIOTECARIO se han relacionado con USUARIO mediante una asociación uno a uno, en lugar de heredar de él. Así, la autenticación opera sobre un único modelo, como espera Django, y el esquema resultante es equivalente al de la especialización.
 	\item \textbf{Jerarquía de categorías:} las materias y los géneros se relacionan consigo mismos, lo que permite cualquier número de niveles sin modificar el esquema. Ambos comparten comportamiento a través de una clase abstracta, que no genera ninguna tabla. Antes de guardar una categoría, se recorren sus antecesoras para impedir que se formen ciclos.
 	\item \textbf{Estado de los ejemplares:} no se almacena, sino que se obtiene de la existencia de un préstamo sin fecha de devolución. Con ello se evita que el estado y los préstamos puedan contradecirse.
@@ -650,7 +651,8 @@ La integridad de la información se protege en varios niveles:
 
 \begin{itemize}
 	\item \textbf{Integridad de entidad:} todas las tablas cuentan con una clave primaria, que no admite valores nulos ni repetidos.
-	\item \textbf{Unicidad:} la signatura, el ISBN, el ISSN, el EAN, el nombre de usuario, el correo electrónico, el número de socio y el número de empleado son únicos. El correo se almacena en minúsculas para que dos direcciones no puedan diferenciarse solo en eso. En las materias y los géneros, el nombre no puede repetirse dentro de una misma categoría superior, lo que se garantiza con dos restricciones condicionales: una para las categorías raíz y otra para el resto.
+	\item \textbf{Unicidad:} la signatura, el ISBN, el EAN, el nombre de usuario, el correo electrónico, el número de socio y el número de empleado son únicos. El ISSN es común a todos los números de una publicación, por lo que la restricción se aplica a su combinación con el volumen y el número en las revistas, y con el número y la edición en los periódicos. El correo se almacena en minúsculas para que dos direcciones no puedan diferenciarse solo en eso. En las materias y los géneros, el nombre no puede repetirse dentro de una misma categoría superior, lo que se garantiza con dos restricciones condicionales: una para las categorías raíz y otra para el resto.
+	\item \textbf{Formato:} el ISBN, el ISSN y el EAN pueden escribirse con guiones, pero se guardan sin ellos. Se comprueban su longitud y sus caracteres, pero no su dígito de control, para poder registrar obras cuyo código se imprimió con erratas.
 	\item \textbf{Integridad referencial:} las claves foráneas impiden hacer referencia a registros inexistentes. El comportamiento ante el borrado de un registro se ha definido según el significado de cada relación, como recoge la tabla \ref{tab:borrado}.
 	\item \textbf{Reglas de negocio:} las condiciones que dependen de varios registros o de la fecha actual, como los límites de préstamos o la disponibilidad de un ejemplar, se comprueban en la lógica de la aplicación.
 	\item \textbf{Transacciones:} el registro de una obra, sus autores y su primer ejemplar se realiza en una única transacción. Si alguno de los pasos falla, no se guarda ninguno.
@@ -667,11 +669,11 @@ La integridad de la información se protege en varios niveles:
 		\midrule
 		Usuario & \texttt{CASCADE} & Se eliminan su perfil y, si es socio, sus préstamos, que deben estar devueltos. \\
 		\addlinespace
-		Obra & \texttt{CASCADE} & Se eliminan sus datos específicos, sus ejemplares y los préstamos de estos. \\
+		Obra & \texttt{CASCADE} & Se eliminan sus datos específicos, sus ejemplares y los préstamos de estos, que deben estar devueltos. \\
 		\addlinespace
-		Ejemplar & \texttt{CASCADE} & Se eliminan sus préstamos. \\
+		Ejemplar & \texttt{CASCADE} & Se eliminan sus préstamos, que deben estar devueltos. \\
 		\addlinespace
-		Editorial & \texttt{CASCADE} & Se eliminan sus libros, dado que la editorial es obligatoria. \\
+		Editorial con libros & \texttt{PROTECT} & Se impide el borrado, dado que la editorial es obligatoria. \\
 		\addlinespace
 		Productora, materia o género & \texttt{SET\_NULL} & Las obras se conservan sin ese dato. \\
 		\addlinespace
@@ -711,7 +713,7 @@ El menú varía en función del rol. La tabla \ref{tab:mapa_navegacion} recoge l
 		Catálogo & Inicio del catálogo & \checkmark & \checkmark & \checkmark & \checkmark \\
 		& Listado y ficha de obras & \checkmark & \checkmark & \checkmark & \checkmark \\
 		& Listado y ficha de autores & \checkmark & \checkmark & \checkmark & \checkmark \\
-		& Registro de obras y ejemplares & & & \checkmark & \checkmark \\
+		& Registro y edición de obras y ejemplares & & & \checkmark & \checkmark \\
 		\addlinespace
 		Cuenta & Registro e inicio de sesión & \checkmark & & & \\
 		& Recuperación de contraseña & \checkmark & & & \\
@@ -732,7 +734,7 @@ A continuación, se muestran las pantallas más representativas. Las imágenes c
 
 \subsection{Consulta del catálogo}
 
-El listado de obras (figura \ref{fig:ui_catalogo}) es el punto de partida para localizar cualquier título. Permite buscar por título, autor o signatura y filtrar por tipo de obra. Cada resultado se presenta en una tarjeta con los datos necesarios para identificar la obra, incluida la ruta completa de su materia o género. En pantallas estrechas, las tarjetas se disponen en una sola columna y el menú se pliega bajo un botón, como se aprecia en la figura \ref{fig:ui_movil}.
+El listado de obras (figura \ref{fig:ui_catalogo}) es el punto de partida para localizar cualquier título. Permite buscar por título, autor, signatura o código y filtrar por tipo de obra, materia o género. Al elegir una categoría, se incluyen también las que dependen de ella. Cada resultado se presenta en una tarjeta con los datos necesarios para identificar la obra, incluida la ruta completa de su materia o género. En pantallas estrechas, las tarjetas se disponen en una sola columna y el menú se pliega bajo un botón, como se aprecia en la figura \ref{fig:ui_movil}.
 
 \begin{figure}[htbp]
 	\centering
@@ -748,7 +750,7 @@ El listado de obras (figura \ref{fig:ui_catalogo}) es el punto de partida para l
 	\label{fig:ui_movil}
 \end{figure}
 
-Al seleccionar una obra, se accede a su ficha (figura \ref{fig:ui_detalle}), que reúne sus datos bibliográficos y la lista de ejemplares con su disponibilidad. El personal de la biblioteca dispone en esta misma pantalla de los botones para prestar, devolver o añadir ejemplares.
+Al seleccionar una obra, se accede a su ficha (figura \ref{fig:ui_detalle}), que reúne sus datos bibliográficos y la lista de ejemplares con su disponibilidad. El personal de la biblioteca dispone en esta misma pantalla de los botones para editar la obra y para prestar, devolver, añadir o dar de baja ejemplares.
 
 \begin{figure}[htbp]
 	\centering
@@ -779,7 +781,7 @@ El perfil del socio (figura \ref{fig:ui_perfil}) muestra sus datos personales, s
 
 \subsection{Gestión de la biblioteca}
 
-El registro de una obra comienza con la elección de su tipo, tras la cual se muestra un formulario con los campos correspondientes (figura \ref{fig:ui_registrar}). Los autores, las editoriales y las productoras se seleccionan mediante un buscador que ofrece sugerencias a partir del segundo carácter. Si el elemento buscado no existe, puede crearse en una ventana emergente sin abandonar el formulario ni perder los datos introducidos.
+El registro de una obra comienza con la elección de su tipo, tras la cual se muestra un formulario con los campos correspondientes (figura \ref{fig:ui_registrar}). Los autores, las editoriales y las productoras se seleccionan mediante un buscador que ofrece sugerencias a partir del segundo carácter. Si el elemento buscado no existe, puede crearse en una ventana emergente sin abandonar el formulario ni perder los datos introducidos. El mismo formulario se emplea para editar las obras ya registradas.
 
 \begin{figure}[htbp]
 	\centering

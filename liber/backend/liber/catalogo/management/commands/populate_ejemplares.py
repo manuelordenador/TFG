@@ -1,12 +1,20 @@
-# catalogo/management/commands/populate_ejemplares.py
+"""Comando ``populate_ejemplares``: crea ejemplares de prueba."""
+
 from django.core.management.base import BaseCommand
 import random
 from catalogo.models import Obra, Ejemplar
 
 class Command(BaseCommand):
+    """
+    Crea ejemplares de prueba. Requiere obras.
+
+    Admite ``--por-obra`` (máximo de ejemplares por obra).
+    """
+
     help = 'Puebla la tabla de ejemplares (crea ejemplares para obras existentes)'
 
     def add_arguments(self, parser):
+        """Declara los argumentos del comando."""
         parser.add_argument(
             '--por-obra',
             type=int,
@@ -15,6 +23,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """Crea los registros e informa del resultado."""
         por_obra = options['por_obra']
         
         obras = Obra.objects.all()
@@ -29,10 +38,7 @@ class Command(BaseCommand):
             # Crear entre 1 y por_obra ejemplares por obra
             num_ejemplares = random.randint(1, por_obra)
             for _ in range(num_ejemplares):
-                Ejemplar.objects.create(
-                    obra=obra,
-                    reservado=random.choice([True, False]),
-                )
+                Ejemplar.objects.create(obra=obra)
                 total += 1
         
         self.stdout.write(self.style.SUCCESS(f'✅ {total} ejemplares creados exitosamente'))

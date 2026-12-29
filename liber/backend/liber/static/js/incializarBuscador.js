@@ -132,6 +132,14 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
+        // Recuperar lo ya elegido, al editar o si el formulario tenía errores
+        const elegidos = document.getElementById(config.inputId.replace('-busqueda', '-elegidos'));
+        if (elegidos) {
+            elementosSeleccionados = JSON.parse(elegidos.textContent);
+            actualizarSeleccionados();
+            actualizarHidden();
+        }
+
         // Devolver la API pública del buscador
         return {
             agregarExterno: function (item) {
@@ -165,7 +173,7 @@ document.addEventListener('DOMContentLoaded', function () {
         inputId: 'autores-busqueda',
         sugerenciasId: 'autores-sugerencias',
         seleccionadosId: 'autores-seleccionados',
-        hiddenId: 'autores-ids',
+        hiddenId: 'id_autor',
         apiUrl: '/catalogo/api/buscar-autores/',
         claveRespuesta: 'autores',
         claveId: 'id',
@@ -175,10 +183,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     const buscadorEditoriales = inicializarBuscador({
-        inputId: 'editorial-busqueda',
-        sugerenciasId: 'editorial-sugerencias',
-        seleccionadosId: 'editorial-seleccionada',
-        hiddenId: 'editorial-id',
+        inputId: 'editoriales-busqueda',
+        sugerenciasId: 'editoriales-sugerencias',
+        seleccionadosId: 'editoriales-seleccionados',
+        hiddenId: 'id_editorial',
         apiUrl: '/catalogo/api/buscar-editoriales/',
         claveRespuesta: 'editoriales',
         claveId: 'id',
@@ -188,10 +196,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     const buscadorProductoras = inicializarBuscador({
-        inputId: 'productora-busqueda',
-        sugerenciasId: 'productora-sugerencias',
-        seleccionadosId: 'productora-seleccionada',
-        hiddenId: 'productora-id',
+        inputId: 'productoras-busqueda',
+        sugerenciasId: 'productoras-sugerencias',
+        seleccionadosId: 'productoras-seleccionados',
+        hiddenId: 'id_productora',
         apiUrl: '/catalogo/api/buscar-productoras/',
         claveRespuesta: 'productoras',
         claveId: 'id',

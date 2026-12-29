@@ -7,7 +7,7 @@
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2><i class="fas fa-user-pen text-primary"></i> Autores</h2>
-        <span class="badge bg-primary">{{ total_autores }} autores</span>
+        <span class="badge bg-primary">{{ page_obj.paginator.count }} autores</span>
     </div>
 
     <!-- Buscador -->
@@ -48,7 +48,7 @@
                             </div>
                             <div class="flex-grow-1">
                                 <h6 class="mb-1">
-                                    {{ autor.nombre }} {{ autor.apellidos }}
+                                    {{ autor }}
                                 </h6>
                                 <small class="text-muted">
                                     <i class="fas fa-book"></i> {{ autor.num_obras }} obra{{ autor.num_obras|pluralize:"s" }}
@@ -70,43 +70,6 @@
         {% endfor %}
     </div>
 
-    <!-- Paginación -->
-    {% if page_obj.has_other_pages %}
-        <nav class="mt-4" aria-label="Navegación de páginas">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page=1{% if busqueda %}&busqueda={{ busqueda }}{% endif %}">
-                            <i class="fas fa-angle-double-left"></i>
-                        </a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if busqueda %}&busqueda={{ busqueda }}{% endif %}">
-                            <i class="fas fa-angle-left"></i>
-                        </a>
-                    </li>
-                {% endif %}
-
-                <li class="page-item active">
-                    <span class="page-link">
-                        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
-                    </span>
-                </li>
-
-                {% if page_obj.has_next %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if busqueda %}&busqueda={{ busqueda }}{% endif %}">
-                            <i class="fas fa-angle-right"></i>
-                        </a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if busqueda %}&busqueda={{ busqueda }}{% endif %}">
-                            <i class="fas fa-angle-double-right"></i>
-                        </a>
-                    </li>
-                {% endif %}
-            </ul>
-        </nav>
-    {% endif %}
+    {% include 'paginacion.html' %}
 </div>
 {% endblock %}

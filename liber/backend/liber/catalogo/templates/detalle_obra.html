@@ -26,40 +26,7 @@
         <div class="card shadow-sm mb-4">
           <div class="card-body">
             <div class="d-flex justify-content-between align-items-start mb-3">
-              <span class="badge fs-6 
-                            {% if obra.tipo == 'LIBRO' %}
-                  
-                  
-                  
-                  bg-primary
-
-
-
-                {% elif obra.tipo == 'REVISTA' %}
-                  
-                  
-                  
-                  bg-success
-
-
-
-                {% elif obra.tipo == 'PERIODICO' %}
-                  
-                  
-                  
-                  bg-warning
-
-
-
-                {% else %}
-                  
-                  
-                  
-                  bg-danger
-
-
-
-                {% endif %}">
+              <span class="badge fs-6 {% if obra.tipo == 'LIBRO' %}bg-primary{% elif obra.tipo == 'REVISTA' %}bg-success{% elif obra.tipo == 'PERIODICO' %}bg-warning{% else %}bg-danger{% endif %}">
                 {{ obra.get_tipo_display }}
               </span>
               <small class="text-muted">Signatura: {{ obra.signatura }}</small>
@@ -70,7 +37,7 @@
               <i class="fas fa-user-pen text-primary"></i>
               <strong>Autor(es):</strong>
               {% for autor in autores %}
-                <a href="{% url 'catalogo:detalle_autor' autor.pk %}" class="text-decoration-none">{{ autor.nombre }} {{ autor.apellidos }}</a>{% if not forloop.last %}, {% endif %}
+                <a href="{% url 'catalogo:detalle_autor' autor.pk %}" class="text-decoration-none">{{ autor }}</a>{% if not forloop.last %}, {% endif %}
               {% empty %}
                 <span class="text-muted">Autor desconocido</span>
               {% endfor %}
@@ -101,7 +68,7 @@
 
                   {% if datos_especificos.materia %}
                     <dt class="col-sm-4">Materia</dt>
-                    <dd class="col-sm-8">{{ datos_especificos.materia.ruta }}</dd>
+                    <dd class="col-sm-8"><a href="{% url 'catalogo:lista_obras' %}?materia={{ datos_especificos.materia.pk }}">{{ datos_especificos.materia.ruta }}</a></dd>
                   {% endif %}
 
                   {% if datos_especificos.coleccion %}
@@ -112,12 +79,12 @@
                   <dt class="col-sm-4">ISSN</dt>
                   <dd class="col-sm-8">{{ datos_especificos.issn }}</dd>
 
-                  {% if datos_especificos.numero %}
+                  {% if datos_especificos.numero is not None %}
                     <dt class="col-sm-4">Número</dt>
                     <dd class="col-sm-8">{{ datos_especificos.numero }}</dd>
                   {% endif %}
 
-                  {% if datos_especificos.volumen %}
+                  {% if datos_especificos.volumen is not None %}
                     <dt class="col-sm-4">Volumen</dt>
                     <dd class="col-sm-8">{{ datos_especificos.volumen }}</dd>
                   {% endif %}
@@ -134,13 +101,13 @@
 
                   {% if datos_especificos.materia %}
                     <dt class="col-sm-4">Materia</dt>
-                    <dd class="col-sm-8">{{ datos_especificos.materia.ruta }}</dd>
+                    <dd class="col-sm-8"><a href="{% url 'catalogo:lista_obras' %}?materia={{ datos_especificos.materia.pk }}">{{ datos_especificos.materia.ruta }}</a></dd>
                   {% endif %}
                 {% elif obra.tipo == 'PERIODICO' %}
                   <dt class="col-sm-4">ISSN</dt>
                   <dd class="col-sm-8">{{ datos_especificos.issn }}</dd>
 
-                  {% if datos_especificos.numero %}
+                  {% if datos_especificos.numero is not None %}
                     <dt class="col-sm-4">Número</dt>
                     <dd class="col-sm-8">{{ datos_especificos.numero }}</dd>
                   {% endif %}
@@ -176,13 +143,14 @@
 
                   {% if datos_especificos.genero %}
                     <dt class="col-sm-4">Género</dt>
-                    <dd class="col-sm-8">{{ datos_especificos.genero.ruta }}</dd>
+                    <dd class="col-sm-8"><a href="{% url 'catalogo:lista_obras' %}?genero={{ datos_especificos.genero.pk }}">{{ datos_especificos.genero.ruta }}</a></dd>
                   {% endif %}
                 {% endif %}
               </dl>
             {% endif %}
-            {% if user.tipo in 'BIBLIOTECARIO,ADMIN' %}
+            {% if user.tipo == 'BIBLIOTECARIO' or user.tipo == 'ADMIN' %}
               <div class="text-end mt-3">
+                <a href="{% url 'catalogo:editar_obra' obra.pk %}" class="btn btn-primary"><i class="fas fa-edit"></i> Editar obra</a>
                 <form method="post" action="{% url 'catalogo:agregar_ejemplar' obra.pk %}" class="d-inline" onsubmit="return confirm('¿Seguro que quieres añadir un nuevo ejemplar a esta obra?')">
                   {% csrf_token %}
                   <button type="submit" class="btn btn-success"><i class="fas fa-plus"></i> Agregar ejemplar</button>
@@ -198,7 +166,7 @@
           <div class="card-header">
             <h5 class="mb-0">
               <i class="fas fa-copy text-primary"></i> Ejemplares
-              <span class="badge bg-secondary">{{ ejemplares.count }}</span>
+              <span class="badge bg-secondary">{{ ejemplares|length }}</span>
             </h5>
           </div>
           <div class="card-body p-0">
@@ -210,18 +178,26 @@
                     Ejemplar #{{ ejemplar.idEjemplar }}
                   </span>
                   <div class="d-flex align-items-center gap-2">
-                    {% if ejemplar.estado == 'DISPONIBLE' %}
-                      <span class="badge bg-success">Disponible</span>
-                    {% else %}
-                      <span class="badge bg-danger">Prestado</span>
-                    {% endif %}
-                    {% if user.tipo == 'BIBLIOTECARIO' or user.tipo == 'ADMIN' %}
-                      {% if ejemplar.estado == 'PRESTADO' and ejemplar.prestamo_activo %}
-                        <a href="{% url 'prestamos:devolver_ejemplar' ejemplar.prestamo_activo.pk %}" class="btn btn-sm btn-outline-success"><i class="fas fa-undo"></i> Devolver</a>
-                      {% elif obra.tipo != 'PERIODICO' %}
-                        <a href="{% url 'prestamos:prestar_ejemplar' ejemplar.pk %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-hand-holding"></i> Prestar</a>
+                    {% with prestamo=ejemplar.prestamo_activo %}
+                      {% if prestamo %}
+                        <span class="badge bg-danger">Prestado</span>
+                      {% else %}
+                        <span class="badge bg-success">Disponible</span>
                       {% endif %}
-                    {% endif %}
+                      {% if user.tipo == 'BIBLIOTECARIO' or user.tipo == 'ADMIN' %}
+                        {% if prestamo %}
+                          <a href="{% url 'prestamos:devolver_ejemplar' prestamo.pk %}" class="btn btn-sm btn-outline-success"><i class="fas fa-undo"></i> Devolver</a>
+                        {% else %}
+                          {% if puede_prestarse %}
+                            <a href="{% url 'prestamos:prestar_ejemplar' ejemplar.pk %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-hand-holding"></i> Prestar</a>
+                          {% endif %}
+                          <form method="post" action="{% url 'catalogo:baja_ejemplar' ejemplar.pk %}" onsubmit="return confirm('¿Seguro que quieres dar de baja este ejemplar? No se puede deshacer.')">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Dar de baja" aria-label="Dar de baja"><i class="fas fa-trash"></i></button>
+                          </form>
+                        {% endif %}
+                      {% endif %}
+                    {% endwith %}
                   </div>
                 </li>
               {% empty %}

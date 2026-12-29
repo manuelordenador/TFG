@@ -1,14 +1,23 @@
-# catalogo/management/commands/populate_productoras.py
+"""Comando ``populate_productoras``: crea productoras de prueba."""
+
 from django.core.management.base import BaseCommand
 from catalogo.models import Productora
 
 class Command(BaseCommand):
+    """
+    Crea productoras de prueba.
+
+    Admite ``--numero`` (cantidad que se crea).
+    """
+
     help = 'Puebla la tabla de productoras con datos de prueba'
 
     def add_arguments(self, parser):
+        """Declara los argumentos del comando."""
         parser.add_argument('--numero', type=int, default=15)
 
     def handle(self, *args, **options):
+        """Crea los registros e informa del resultado."""
         n = options['numero']
         self.stdout.write(f'Creando {n} productoras...')
         

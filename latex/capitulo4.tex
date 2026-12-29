@@ -29,13 +29,13 @@ Al estar tratando con un proyecto de estas dimensiones, se hace necesaria una pl
 		\addlinespace
 		\textbf{CA-03} & La aplicación debe gestionar correctamente la especialización de las obras (Libros, Revistas, Periódicos y Grabaciones) cargando dinámicamente sus atributos específicos en la base de datos. \\
 		\addlinespace
-		\textbf{CA-04} & El catálogo debe soportar la relación de coautoría (relación N:M), permitiendo que una misma Obra sea vinculada a uno o varios Autores simultáneamente. \\
+		\textbf{CA-04} & El catálogo debe soportar la relación de coautoría (relación N:M), permitiendo que una misma Obra sea vinculada a uno o varios Autores simultáneamente. Las obras sin autor conocido se vinculan a un autor anónimo. \\
 		\addlinespace
 		\textbf{CA-05} & La interfaz del catálogo debe permitir a los usuarios realizar búsquedas funcionales y filtrados de las obras. \\
 		\addlinespace
 		\textbf{CA-07} & El sistema debe permitir clasificar las obras mediante materias (libros y revistas) y géneros (grabaciones) organizados jerárquicamente, sin limitar el número de niveles e impidiendo que una categoría sea antecesora de sí misma. \\
 		\addlinespace
-		\textbf{CA-06} & El sistema debe validar a nivel de formulario y de base de datos que los identificadores estándar del catálogo (como el ISBN o el EAN) mantengan su propiedad de unicidad para garantizar la integridad de la información. \\
+		\textbf{CA-06} & El sistema debe validar a nivel de formulario y de base de datos que los identificadores estándar del catálogo (como el ISBN o el EAN) mantengan su propiedad de unicidad para garantizar la integridad de la información. En las publicaciones seriadas, cuyo ISSN es común a todos los números, la unicidad se exigirá sobre cada número. \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
@@ -299,7 +299,7 @@ Se enumeran aquí los casos de uso desarrollados:
 	\item \textbf{CU18 -- Gestionar catálogo / Registrar ejemplar}
 	\begin{itemize}
 		\item \textbf{Actor:} Bibliotecario, Administrador.
-		\item \textbf{Descripción:} Permite dar de alta un nuevo ejemplar físico en el sistema. A partir de esta acción se pueden extender el registro de nuevos autores, editoriales o productoras.
+		\item \textbf{Descripción:} Permite dar de alta una obra con su primer ejemplar, modificar los datos de una obra ya registrada y dar de baja los ejemplares que no estén prestados. A partir de esta acción se pueden extender el registro de nuevos autores, editoriales o productoras.
 	\end{itemize}
 	
 	\item \textbf{CU19 -- Registrar autor/editorial/productora}
@@ -485,7 +485,7 @@ acompañado de los criterios de aceptación que permiten verificar su correcta i
 	\item \textbf{HU02 -- Buscar y filtrar obras}
 	\begin{itemize}
 		\item \textbf{Actor:} Usuario del catálogo.
-		\item \textbf{Descripción:} Como usuario del catálogo, quiero buscar obras por título, autor o signatura, filtrar por tipo y recorrer los resultados paginados para encontrar con facilidad las obras que me interesan.
+		\item \textbf{Descripción:} Como usuario del catálogo, quiero buscar obras por título, autor, signatura o código (ISBN, ISSN o EAN), filtrar por tipo, materia o género y recorrer los resultados paginados para encontrar con facilidad las obras que me interesan.
 	\end{itemize}
 	
 	\item \textbf{HU03 -- Consultar ficha de obra y disponibilidad}
@@ -602,7 +602,7 @@ acompañado de los criterios de aceptación que permiten verificar su correcta i
 	\item \textbf{HU20 -- Registrar obras}
 	\begin{itemize}
 		\item \textbf{Actor:} Bibliotecario o Administrador.
-		\item \textbf{Descripción:} Como bibliotecario o administrador, quiero registrar libros, revistas, periódicos y grabaciones, asociándoles uno o varios autores, para mantener actualizado el catálogo.
+		\item \textbf{Descripción:} Como bibliotecario o administrador, quiero registrar libros, revistas, periódicos y grabaciones, asociándoles uno o varios autores, y corregir sus datos, para mantener actualizado el catálogo.
 	\end{itemize}
 	
 	\item \textbf{HU21 -- Gestionar autores y editoriales}
@@ -614,7 +614,7 @@ acompañado de los criterios de aceptación que permiten verificar su correcta i
 	\item \textbf{HU22 -- Añadir ejemplares}
 	\begin{itemize}
 		\item \textbf{Actor:} Bibliotecario o Administrador.
-		\item \textbf{Descripción:} Como bibliotecario o administrador, quiero añadir ejemplares a una obra existente para reflejar los nuevos fondos disponibles.
+		\item \textbf{Descripción:} Como bibliotecario o administrador, quiero añadir ejemplares a una obra existente y dar de baja los perdidos o deteriorados para reflejar los fondos disponibles.
 	\end{itemize}
 	
 	\item \textbf{HU23 -- Consultar disponibilidad de ejemplares}
@@ -686,8 +686,8 @@ En esta sección se recogen todos estos tipos de requisitos para Liber. Se comie
 	administradores consultar las obras del catálogo.
 	
 	\item[RF-02 -- Buscar y filtrar obras]
-	El sistema permitirá buscar obras por título, autor o signatura, y
-	filtrar los resultados por tipo de obra.
+	El sistema permitirá buscar obras por título, autor, signatura o código (ISBN, ISSN o EAN), sin distinguir mayúsculas ni tildes, y
+	filtrar los resultados por tipo de obra, materia o género. El filtro por una categoría incluirá las que dependen de ella.
 	
 	\item[RF-03 -- Consultar ficha de obra]
 	El sistema mostrará la información de una obra, incluidos sus autores,
@@ -751,13 +751,13 @@ En esta sección se recogen todos estos tipos de requisitos para Liber. Se comie
 
 \begin{description}
 	\item[RF-18 -- Registrar obras]
-	El sistema permitirá a bibliotecarios y administradores registrar obras	de tipo libro, revista, periódico o grabación, junto con sus datos bibliográficos y uno o varios autores. Los libros y las revistas podrán clasificarse en una materia y las grabaciones en un género, seleccionándolos a partir de su ruta jerárquica completa (por ejemplo, ``Novela > Histórica > Terror'').
+	El sistema permitirá a bibliotecarios y administradores registrar y modificar obras	de tipo libro, revista, periódico o grabación, junto con sus datos bibliográficos y uno o varios autores. Si el autor se desconoce, se asignará el autor ``Anónimo''. Los libros y las revistas podrán clasificarse en una materia y las grabaciones en un género, seleccionándolos a partir de su ruta jerárquica completa (por ejemplo, ``Novela > Histórica > Terror'').
 	
 	\item[RF-19 -- Gestionar entidades relacionadas]
 	Durante el registro de obras, el sistema permitirá buscar autores, editoriales y productoras, así como crear las entidades que no existan.
 		
 	\item[RF-20 -- Añadir ejemplares]
-	El sistema permitirá a bibliotecarios y administradores añadir nuevos ejemplares a una obra ya registrada.
+	El sistema permitirá a bibliotecarios y administradores añadir nuevos ejemplares a una obra ya registrada, así como dar de baja los que no estén prestados.
 	
 	\item[RF-21 -- Gestionar el inventario]
 	El sistema mantendrá actualizado el estado de los ejemplares en función	de los préstamos activos y las devoluciones registradas.
@@ -789,7 +789,7 @@ En esta sección se recogen todos estos tipos de requisitos para Liber. Se comie
 
 \begin{description}
 	\item[RF-28 -- Administrar registros]
-	El sistema permitirá al administrador realizar operaciones de consulta,	creación, modificación y eliminación sobre los registros disponibles	desde el panel de administración, incluida la gestión de la jerarquía de materias y géneros.
+	El sistema permitirá al administrador realizar operaciones de consulta,	creación, modificación y eliminación sobre los registros disponibles	desde el panel de administración, incluida la gestión de la jerarquía de materias y géneros. No se podrán eliminar las obras con ejemplares prestados, las editoriales con libros ni los autores con obras.
 \end{description}
 
 \subsubsection{Procesos automáticos}
@@ -983,7 +983,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	El sistema almacenará el nombre de las editoriales y productoras relacionadas con las obras correspondientes.
 	
 	\item[RI-11 -- Información de ejemplares]
-	Cada ejemplar estará asociado a una obra. El sistema conservará su indicador de reserva y determinará si está disponible o prestado a partir de la existencia de un préstamo activo.
+	Cada ejemplar estará asociado a una obra. El sistema determinará si está disponible o prestado a partir de la existencia de un préstamo activo.
 	
 	\item[RI-12 -- Información de préstamos]
 	Para cada préstamo, el sistema almacenará el socio y el ejemplar asociados, la fecha de inicio, la fecha prevista de devolución, la fecha efectiva de devolución, la fecha de la última prórroga y el
@@ -1097,8 +1097,6 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			E03.1 & IDEjemplar & Identificador del ejemplar. & Número entero & Sí & No & Clave primaria, autoincremental. \\
 			\addlinespace
 			E03.2 & IDObra & Referencia a la obra asociada. & Número entero & No & No & Clave foránea FK $\rightarrow$ OBRA (E06.1). \\
-			\addlinespace
-			E03.3 & Reservado & Indica si ha sido reservado. & Booleano & No & No & Valor por defecto: Falso (0). \\
 			\bottomrule
 		\end{tabularx}
 	\end{table}
@@ -1150,7 +1148,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E09.1 & ISBN & Número Internacional Normalizado para Libros. & Texto (máx. 13) & Sí & No & Clave primaria. Formato ISBN-10 o ISBN-13. \\
+			E09.1 & ISBN & Número Internacional Normalizado para Libros. & Texto (máx. 13) & Sí & No & Clave primaria. 10 o 13 caracteres, sin guiones. \\
 			\addlinespace
 			E09.2 & IDEditorial & Referencia a la editorial. & Número entero & No & No & Clave foránea FK $\rightarrow$ EDITORIAL (E02.1). \\
 			\addlinespace
@@ -1196,7 +1194,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	\subsubsection{Entidad: OBRA}
 	\begin{itemize}
 		\item\textbf{Definición:} Representación conceptual de un título del catálogo, agrupando ejemplares y centralizando la relación con los autores.
-		\item\textbf{Reglas:} La signatura debe ser única en todo el catálogo. El tipo de obra debe ser uno de los cuatro definidos.
+		\item\textbf{Reglas:} La signatura debe ser única en todo el catálogo. El tipo de obra debe ser uno de los cuatro definidos. Toda obra tiene al menos un autor; si se desconoce, se emplea el autor ``Anónimo''.
 	\end{itemize}
 	
 	\begin{table}[H]
@@ -1228,7 +1226,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	\subsubsection{Entidad: PERIÓDICO (Especialización de OBRA)}
 	\begin{itemize}
 		\item\textbf{Definición:} Publicación seriada de frecuencia regular.
-		\item\textbf{Reglas:} Hereda de Obra. Los periódicos no pueden prestarse.
+		\item\textbf{Reglas:} Hereda de Obra. Cada registro representa un número del periódico, por lo que el ISSN puede repetirse, pero no la combinación de ISSN, número y edición. Los periódicos no pueden prestarse.
 	\end{itemize}
 	
 	\begin{table}[H]
@@ -1240,9 +1238,9 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E10.1 & ISSN & Número Internacional de Publicaciones Seriadas. & Texto (máx. 8) & Sí & No & Clave primaria. Formato ISSN. \\
+			E10.1 & ISSN & Número Internacional de Publicaciones Seriadas. & Texto (máx. 8) & No & No & Forma parte de la clave primaria. 8 caracteres, sin guion. \\
 			\addlinespace
-			E10.2 & Número & Número del ejemplar. & Número entero & No & Sí & -- \\
+			E10.2 & Número & Número del periódico. & Número entero & No & Sí & Único junto con el ISSN y la edición. \\
 			\addlinespace
 			E10.3 & Edición & Edición geográfica o temporal. & Texto (máx. 50) & No & Sí & -- \\
 			\addlinespace
@@ -1254,7 +1252,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	\end{table}
 	
 	\begin{itemize}
-		\item\textbf{Identificador:} ISSN (E10.1)
+		\item\textbf{Identificador:} ISSN (E10.1), Número (E10.2) y Edición (E10.3)
 	\end{itemize}
 	
 	\subsubsection{Entidad: PRODUCTORA}
@@ -1286,7 +1284,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	\subsubsection{Entidad: REVISTA (Especialización de OBRA)}
 	\begin{itemize}
 		\item\textbf{Definición:} Publicación seriada de frecuencia regular.
-		\item\textbf{Reglas:} Hereda de Obra. Solo pueden prestarse si han pasado al menos 30 días desde su publicación.
+		\item\textbf{Reglas:} Hereda de Obra. Cada registro representa un número de la revista, por lo que el ISSN puede repetirse, pero no la combinación de ISSN, volumen y número. Solo pueden prestarse si han pasado al menos 30 días desde su publicación.
 	\end{itemize}
 	
 	\begin{table}[H]
@@ -1298,9 +1296,9 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E11.1 & ISSN & Número Internacional de Publicaciones Seriadas. & Texto (máx. 8) & Sí & No & Clave primaria. Formato ISSN. \\
+			E11.1 & ISSN & Número Internacional de Publicaciones Seriadas. & Texto (máx. 8) & No & No & Forma parte de la clave primaria. 8 caracteres, sin guion. \\
 			\addlinespace
-			E11.2 & Número & Número del ejemplar. & Número entero & No & Sí & -- \\
+			E11.2 & Número & Número de la revista. & Número entero & No & Sí & Único junto con el ISSN y el volumen. \\
 			\addlinespace
 			E11.3 & Volumen & Volumen de la publicación. & Número entero & No & Sí & -- \\
 			\addlinespace
@@ -1314,7 +1312,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 	\end{table}
 	
 	\begin{itemize}
-		\item\textbf{Identificador:} ISSN (E11.1)
+		\item\textbf{Identificador:} ISSN (E11.1), Número (E11.2) y Volumen (E11.3)
 	\end{itemize}
 	
 	\subsubsection{Entidad: GRABACIÓN (Especialización de OBRA)}
@@ -1332,7 +1330,7 @@ La aplicación contempla las siguientes reglas para la gestión de préstamos:
 			\toprule
 			\textbf{ID} & \textbf{Nombre} & \textbf{Definición} & \textbf{Tipo} & \textbf{Único} & \textbf{Nulo} & \textbf{Reglas} \\
 			\midrule
-			E12.1 & EAN & Código de barras internacional. & Texto (máx. 13) & Sí & No & Clave primaria. Formato EAN-13. \\
+			E12.1 & EAN & Código de barras internacional. & Texto (máx. 13) & Sí & No & Clave primaria. 13 cifras. \\
 			\addlinespace
 			E12.2 & Soporte & Tipo de soporte físico. & Lista de opciones & No & No & Valores: CD, DVD, BLURAY, VINILO, CASETE, VHS. \\
 			\addlinespace
